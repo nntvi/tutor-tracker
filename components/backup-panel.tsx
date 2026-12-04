@@ -147,14 +147,14 @@ export function BackupPanel({ current }: { current: BackupSummary }) {
       )}
 
       {done && (
-        <div role="status" className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-emerald-900">
+        <div role="status" className="rounded-md border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/55 p-3 text-emerald-900 dark:text-emerald-200">
           <p className="font-medium">Đã khôi phục xong. Dữ liệu hiện tại:</p>
           <SummaryList s={done} />
         </div>
       )}
 
       {checked && (
-        <div className="flex flex-col gap-3 rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-950" data-restore-confirm>
+        <div className="flex flex-col gap-3 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/55 p-4 text-amber-950 dark:text-amber-200" data-restore-confirm>
           <p className="font-semibold">⚠ Khôi phục sẽ XOÁ và THAY THẾ toàn bộ dữ liệu hiện tại.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>

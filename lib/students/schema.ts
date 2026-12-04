@@ -24,6 +24,8 @@ export type Schedule = {
   weekday: Weekday;
   startTime: string; // "HH:MM"
   endTime: string; // "HH:MM"
+  effectiveFrom: string | null;
+  calendarFrom: string | null; // Hiển thị tham chiếu trước ngày có hiệu lực
 };
 
 export type Student = {
@@ -31,6 +33,7 @@ export type Student = {
   name: string;
   feePerSession: number; // VND, số nguyên
   startDate: string; // "YYYY-MM-DD"
+  stopDate: string | null; // Ngày đầu tiên không còn học
   schedules: Schedule[];
   createdAt: string;
   updatedAt: string;
@@ -107,7 +110,7 @@ function parseId(raw: unknown): number | undefined | null {
 }
 
 /** Kiểm tra dữ liệu thô (từ form hoặc JSON). Không tin bất kỳ thứ gì từ client. */
-export function validateStudentInput(raw: unknown): ValidationResult {
+export function validateStudentInput(raw: unknown, { allowEmptySchedules = false } = {}): ValidationResult {
   const errors: FieldErrors = {};
   const obj = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
 
@@ -143,7 +146,7 @@ export function validateStudentInput(raw: unknown): ValidationResult {
   const schedules: ScheduleInput[] = [];
   if (!Array.isArray(obj.schedules)) {
     errors.schedules = "Danh sách lịch học không hợp lệ.";
-  } else if (obj.schedules.length === 0) {
+  } else if (obj.schedules.length === 0 && !allowEmptySchedules) {
     errors.schedules = "Cần ít nhất một lịch học.";
   } else if (obj.schedules.length > SCHEDULES_MAX) {
     errors.schedules = `Tối đa ${SCHEDULES_MAX} lịch học.`;

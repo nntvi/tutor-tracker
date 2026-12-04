@@ -102,6 +102,18 @@ const MIGRATIONS: string[] = [
   CREATE INDEX idx_sessions_student_date ON sessions(student_id, session_date);
   CREATE INDEX idx_sessions_pending ON sessions(session_date) WHERE status = 'scheduled';
   `,
+  `
+  ALTER TABLE sessions ADD COLUMN time_unknown INTEGER NOT NULL DEFAULT 0
+    CHECK (time_unknown IN (0, 1) AND (time_unknown = 0 OR status != 'scheduled'));
+  `,
+  `
+  ALTER TABLE students ADD COLUMN stop_date TEXT
+    CHECK (stop_date IS NULL OR stop_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]');
+  `,
+  `
+  ALTER TABLE student_schedules ADD COLUMN calendar_from TEXT
+    CHECK (calendar_from IS NULL OR calendar_from GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]');
+  `,
 ];
 
 /** Phiên bản lược đồ hiện tại (= PRAGMA user_version sau migration). */

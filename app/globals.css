@@ -4,6 +4,12 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.5;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
@@ -17,6 +23,9 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-button-soft: var(--button-soft);
+  --color-button-border: var(--button-border);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -25,12 +34,14 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
 }
 
 :root {
+  color-scheme: light;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -38,7 +49,10 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --primary: #4338ca;
+  --primary-hover: #3730a3;
+  --button-soft: #eef2ff;
+  --button-border: #c7d2fe;
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -47,9 +61,36 @@
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: white;
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --ring: #6366f1;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --background: #222a3a;
+  --foreground: #f4f6fd;
+  --card: #2b3548;
+  --card-foreground: #f4f6fd;
+  --popover: #2b3548;
+  --popover-foreground: #f4f6fd;
+  --primary: #b6c2ff;
+  --primary-hover: #d9e0ff;
+  --primary-foreground: #202746;
+  --button-soft: #3c4965;
+  --button-border: #66779d;
+  --secondary: #3b475e;
+  --secondary-foreground: #f4f6fd;
+  --muted: #344055;
+  --muted-foreground: #c7d0e3;
+  --accent: #414d69;
+  --accent-foreground: #f4f6fd;
+  --destructive: #fda4af;
+  --destructive-foreground: #410d19;
+  --border: #53627d;
+  --input: #7586a8;
+  --ring: #b6c2ff;
 }
 
 @layer base {

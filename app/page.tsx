@@ -1,157 +1,90 @@
-import Link from "next/link";
+import { CalendarDays } from "lucide-react";
 import { connection } from "next/server";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FeeSummaryTable } from "@/components/fee-summary-table";
-import { SessionList } from "@/components/session-list";
-import { formatMonthVi } from "@/lib/billing/schema";
-import { getMonthToDateSummary } from "@/lib/server/billing";
-import { getDbPath } from "@/lib/server/db";
-import { getSessionOverview } from "@/lib/server/sessions";
-import { listStudents } from "@/lib/server/students";
-import { isoWeekday } from "@/lib/sessions/schema";
-import { WEEKDAYS, WEEKDAY_LABELS, formatDateVi, type Weekday } from "@/lib/students/schema";
+import { StudentDialog } from "@/components/student-dialog";
+import { TeachingCalendar, type CalendarLesson } from "@/components/teaching-calendar";
+import { monthOf, monthRange, parseMonth } from "@/lib/billing/schema";
+import { getSessionOverview, listSessionsBetween } from "@/lib/server/sessions";
+import { listArchivedCalendarReferences, listStudents } from "@/lib/server/students";
+import { addDays, isoWeekday } from "@/lib/sessions/schema";
+import { formatDateVi } from "@/lib/students/schema";
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ month?: string | string[] }>;
+}) {
   await connection();
   const overview = getSessionOverview();
-  const students = listStudents();
-  const fees = getMonthToDateSummary();
+  const today = overview.now.date;
+  const month = parseMonth((await searchParams).month) ?? monthOf(today);
+  const { from, to } = monthRange(month);
+  const archivedReferences = listArchivedCalendarReferences();
+  const students = listStudents().map((student) => ({
+    ...student,
+    slots: [
+      ...student.schedules.map((slot) => ({ ...slot, referenceOnly: false })),
+      ...(archivedReferences.get(student.id) ?? []).map((slot) => ({ ...slot, referenceOnly: true })),
+    ],
+  }));
 
-  const week = WEEKDAYS.map((d) => ({
-    weekday: d,
-    items: students
-      .flatMap((st) =>
-        st.schedules
-          .filter((s) => s.weekday === d)
-          .map((s) => ({ ...s, studentId: st.id, studentName: st.name })),
-      )
-      .sort((a, b) => a.startTime.localeCompare(b.startTime)),
-  })).filter((d) => d.items.length > 0);
+  const savedSessions = listSessionsBetween(from, to, overview.now);
+  const savedSlots = new Set(savedSessions.map((lesson) => `${lesson.scheduleId}:${lesson.date}`));
+  const savedTimes = new Set(savedSessions.map((lesson) => `${lesson.studentId}:${lesson.date}:${lesson.startTime}:${lesson.endTime}`));
+  const lessons: CalendarLesson[] = savedSessions.map((lesson) => ({
+    ...lesson,
+    session: lesson,
+    key: `schedule-${lesson.scheduleId}`,
+    status: lesson.status === "scheduled" && lesson.ended ? "pending" : lesson.status,
+  }));
+
+  for (let day = from; day <= to; day = addDays(day, 1)) {
+    const weekday = isoWeekday(day);
+    for (const student of students) {
+      if (day < student.startDate || (student.stopDate && day >= student.stopDate)) continue;
+      for (const schedule of student.slots) {
+        if (schedule.weekday !== weekday || savedSlots.has(`${schedule.id}:${day}`)) continue;
+        const beforeStart = schedule.effectiveFrom && `${day} ${schedule.endTime}` <= schedule.effectiveFrom;
+        const reference = beforeStart && schedule.calendarFrom && day >= schedule.calendarFrom;
+        if (reference) {
+          if (savedTimes.has(`${student.id}:${day}:${schedule.startTime}:${schedule.endTime}`)) continue;
+        } else if (schedule.referenceOnly || beforeStart || day <= today) continue;
+        lessons.push({
+          ...schedule,
+          key: `schedule-${schedule.id}`,
+          date: day,
+          studentId: student.id,
+          studentName: student.name,
+          status: reference ? "reference" : "scheduled",
+          reference: reference ? {
+            scheduleId: schedule.id,
+            date: day,
+            ended: `${day} ${schedule.endTime}` <= overview.now.stamp,
+            endTime: schedule.endTime,
+          } : undefined,
+        });
+      }
+    }
+  }
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Tổng quan</h1>
-          <p className="text-muted-foreground text-sm">
-            {students.length === 0
-              ? "Chưa có học viên nào."
-              : `${students.length} học viên đang theo dõi.`}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button asChild variant="outline">
-            <Link href="/students">Danh sách học viên</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/students/new">Thêm học viên</Link>
-          </Button>
-        </div>
-      </header>
+    <main className="min-h-[calc(100vh-4rem)] bg-slate-50 dark:bg-background">
+      <div className="mx-auto flex max-w-[112rem] flex-col gap-6 px-4 py-6 sm:px-8 lg:px-10 lg:py-8">
+        <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-indigo-100 dark:from-accent to-violet-50 dark:to-card px-5 py-5 sm:px-7">
+          <div className="flex items-center gap-3">
+            <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+              <CalendarDays className="size-6" aria-hidden="true" />
+            </span>
+            <div>
+              <h1 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-foreground sm:text-4xl">Lịch dạy</h1>
+              <p className="mt-1 text-sm text-slate-600 dark:text-muted-foreground">Hôm nay, {formatDateVi(today)}</p>
+            </div>
+          </div>
+          <StudentDialog />
+        </header>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            Hôm nay · {WEEKDAY_LABELS[isoWeekday(overview.now.date) as Weekday]},{" "}
-            {formatDateVi(overview.now.date)}
-          </CardTitle>
-          <CardDescription>
-            Buổi sinh từ lịch tuần (giờ Việt Nam). Xác nhận được sau giờ kết thúc.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <SessionList sessions={overview.today} showStudent empty="Hôm nay không có buổi nào." />
-        </CardContent>
-      </Card>
-
-      <Card id="cho-xac-nhan" className="scroll-mt-4">
-        <CardHeader>
-          <CardTitle>
-            Chờ xác nhận
-            {overview.pending.length > 0 && (
-              <span className="ml-2 rounded-md bg-amber-100 px-2 py-0.5 text-xs text-amber-900">
-                {overview.pending.length}
-              </span>
-            )}
-          </CardTitle>
-          <CardDescription>
-            Buổi đã qua giờ kết thúc nhưng chưa chọn “Đã dạy” hoặc “Nghỉ”, kể cả các ngày trước.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <SessionList
-            sessions={overview.pending}
-            showDate
-            showStudent
-            empty="Không còn buổi nào chờ xác nhận."
-          />
-        </CardContent>
-      </Card>
-
-      <Card data-fee-mtd>
-        <CardHeader>
-          <CardTitle>Học phí tháng {formatMonthVi(fees.month)}</CardTitle>
-          <CardDescription>
-            Từ {formatDateVi(fees.from)} đến hôm nay {formatDateVi(fees.today)}, chỉ tính buổi
-            “Đã dạy”.{" "}
-            <Link href="/fees" className="underline underline-offset-4">
-              Xem theo tháng
-            </Link>
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FeeSummaryTable
-            summary={fees}
-            empty="Từ đầu tháng đến hôm nay chưa có buổi nào được xác nhận “Đã dạy”."
-          />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Lịch trong tuần</CardTitle>
-          <CardDescription>Tổng hợp từ lịch cố định của học viên.</CardDescription>
-        </CardHeader>
-        <CardContent className="text-sm">
-          {week.length === 0 ? (
-            <p className="text-muted-foreground">
-              Chưa có lịch.{" "}
-              <Link href="/students/new" className="underline underline-offset-4">
-                Thêm học viên đầu tiên
-              </Link>
-              .
-            </p>
-          ) : (
-            <dl className="flex flex-col gap-3">
-              {week.map((d) => (
-                <div key={d.weekday} className="grid grid-cols-[6rem_1fr] gap-2">
-                  <dt className="font-medium">{WEEKDAY_LABELS[d.weekday]}</dt>
-                  <dd className="flex flex-col gap-1">
-                    {d.items.map((it) => (
-                      <Link
-                        key={it.id}
-                        href={`/students/${it.studentId}`}
-                        className="hover:underline"
-                      >
-                        <span className="text-muted-foreground tabular-nums">
-                          {it.startTime}–{it.endTime}
-                        </span>{" "}
-                        {it.studentName}
-                      </Link>
-                    ))}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </CardContent>
-      </Card>
-
-      <p className="text-muted-foreground text-xs break-all">
-        Dữ liệu lưu tại: <code>{getDbPath()}</code>
-      </p>
+        <TeachingCalendar month={month} today={today} lessons={lessons} />
+      </div>
     </main>
   );
 }

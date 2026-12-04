@@ -11,6 +11,8 @@ export type FeeRow = {
   total: number;
 };
 
+export type TaughtFeeLesson = { date: string; time: string | null };
+
 export type FeeSummary = {
   /** Khoảng ngày (gồm cả hai đầu), "YYYY-MM-DD" theo giờ Việt Nam. */
   from: string;

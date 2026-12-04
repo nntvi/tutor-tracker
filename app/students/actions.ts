@@ -1,14 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createStudent, updateStudent } from "@/lib/server/students";
+import { createStudent, stopStudent, updateStudent } from "@/lib/server/students";
 import {
   StudentValidationError,
   validateStudentInput,
   type FieldErrors,
 } from "@/lib/students/schema";
 
-export type StudentFormState = { errors?: FieldErrors; message?: string };
+export type StudentFormState = { errors?: FieldErrors; message?: string; saved?: true };
 
 function readForm(formData: FormData): unknown {
   let schedules: unknown = null;
@@ -33,10 +33,7 @@ function failure(err: unknown): StudentFormState {
   return { message: "Không lưu được do lỗi máy chủ. Dữ liệu chưa thay đổi." };
 }
 
-export async function createStudentAction(
-  _prev: StudentFormState,
-  formData: FormData,
-): Promise<StudentFormState> {
+async function saveNewStudent(formData: FormData, redirectOnSave: boolean): Promise<StudentFormState> {
   const result = validateStudentInput(readForm(formData));
   if (!result.ok) {
     return { errors: result.errors, message: "Vui lòng kiểm tra lại các trường được đánh dấu." };
@@ -47,23 +44,55 @@ export async function createStudentAction(
   } catch (err) {
     return failure(err);
   }
-  redirect(`/students/${id}?saved=1`);
+  if (redirectOnSave) redirect(`/students/${id}?saved=1`);
+  return { saved: true };
 }
 
-export async function updateStudentAction(
+export async function createStudentAction(_prev: StudentFormState, formData: FormData): Promise<StudentFormState> {
+  return saveNewStudent(formData, true);
+}
+
+export async function createStudentInlineAction(_prev: StudentFormState, formData: FormData): Promise<StudentFormState> {
+  return saveNewStudent(formData, false);
+}
+
+export async function updateStudentInlineAction(
   studentId: number,
   _prev: StudentFormState,
   formData: FormData,
 ): Promise<StudentFormState> {
-  const result = validateStudentInput(readForm(formData));
+  const result = validateStudentInput(readForm(formData), { allowEmptySchedules: true });
   if (!result.ok) {
     return { errors: result.errors, message: "Vui lòng kiểm tra lại các trường được đánh dấu." };
   }
   try {
     const student = updateStudent(studentId, result.value);
     if (!student) return { message: "Không tìm thấy học viên." };
+    return { saved: true };
   } catch (err) {
     return failure(err);
   }
+}
+
+export async function updateStudentAction(
+  studentId: number,
+  prev: StudentFormState,
+  formData: FormData,
+): Promise<StudentFormState> {
+  const result = await updateStudentInlineAction(studentId, prev, formData);
+  if (!result.saved) return result;
   redirect(`/students/${studentId}?saved=1`);
+}
+
+export async function stopStudentAction(studentId: number, _prev: StudentFormState, formData: FormData): Promise<StudentFormState> {
+  const date = formData.get("stopDate");
+  try {
+    if (typeof date !== "string" || !stopStudent(studentId, date)) {
+      return { message: "Không tìm thấy học viên." };
+    }
+    return { saved: true };
+  } catch (err) {
+    if (err instanceof StudentValidationError) return { message: err.errors.stopDate };
+    return failure(err);
+  }
 }

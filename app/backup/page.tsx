@@ -1,10 +1,10 @@
+import { CloudDownload } from "lucide-react";
 import { connection } from "next/server";
 
 import { BackupPanel } from "@/components/backup-panel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { currentSummary } from "@/lib/server/backup";
-import { getDbPath } from "@/lib/server/db";
 
 export const metadata = { title: "Sao lưu · Sổ gia sư" };
 
@@ -13,12 +13,12 @@ export default async function BackupPage() {
   const current = currentSummary();
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
+    <main className="mx-auto flex max-w-[112rem] flex-col gap-6 px-4 py-8 sm:px-8 lg:px-10">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Sao lưu</h1>
+        <h1 className="flex items-center gap-3 text-3xl font-semibold tracking-tight"><span className="grid size-11 place-items-center rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-200"><CloudDownload className="size-6" aria-hidden="true" /></span>Sao lưu</h1>
         <p className="text-muted-foreground text-sm">
-          Tệp JSON chứa toàn bộ học viên, lịch (kể cả lịch đã bỏ), buổi học với đơn giá, trạng
-          thái và lý do nghỉ.
+          Dùng khi đổi máy, cài lại app hoặc cần lấy lại dữ liệu. Tải bản sao và cất ở nơi khác;
+          sau đó dùng tệp đó để khôi phục học viên, lịch và các buổi đã ghi.
         </p>
       </header>
 
@@ -51,10 +51,6 @@ export default async function BackupPage() {
           <BackupPanel current={current} />
         </CardContent>
       </Card>
-
-      <p className="text-muted-foreground text-xs break-all">
-        Dữ liệu lưu tại: <code>{getDbPath()}</code>
-      </p>
     </main>
   );
 }

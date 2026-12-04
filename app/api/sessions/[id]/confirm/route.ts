@@ -28,7 +28,7 @@ export async function POST(req: Request, { params }: Ctx) {
     const out = confirmSession(id, result.value);
     if (out.kind === "not_found") return jsonError(404, "Không tìm thấy buổi học.");
     if (out.kind === "not_ended") {
-      return jsonError(409, `Chỉ xác nhận được sau giờ kết thúc (${out.session.endTime}).`);
+      return jsonError(409, `Chỉ xác nhận được sau giờ kết thúc (${out.endTime}).`);
     }
     return Response.json({ session: out.session, changed: out.changed });
   } catch (err) {

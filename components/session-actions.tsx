@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, CircleMinus, PencilLine } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -9,20 +10,23 @@ import {
   REASON_MAX_LENGTH,
   SESSIONS_CHANGED_EVENT,
   type SessionStatus,
+  type ReferenceTarget,
 } from "@/lib/sessions/schema";
 
 /** Nút xác nhận Đã dạy / Nghỉ cho một buổi. Server mới là nơi kiểm tra cuối cùng. */
 export function SessionActions({
   sessionId,
+  reference,
   status,
   ended,
   endTime,
+  roomy = false,
 }: {
-  sessionId: number;
   status: SessionStatus;
   ended: boolean;
   endTime: string;
-}) {
+  roomy?: boolean;
+} & ({ sessionId: number; reference?: never } | { sessionId?: never; reference: ReferenceTarget })) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [absentOpen, setAbsentOpen] = useState(false);
@@ -36,13 +40,11 @@ export function SessionActions({
 
   if (status !== "scheduled" && !editing) {
     return (
-      <button
-        type="button"
-        className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-4"
-        onClick={() => setEditing(true)}
-      >
-        Sửa xác nhận
-      </button>
+      <Button type="button" variant="outline" size={roomy ? "default" : "sm"}
+        className={roomy ? "min-h-11 rounded-xl" : undefined}
+        onClick={() => setEditing(true)}>
+        <PencilLine aria-hidden="true" /> Sửa xác nhận
+      </Button>
     );
   }
 
@@ -50,10 +52,10 @@ export function SessionActions({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/sessions/${sessionId}/confirm`, {
+      const res = await fetch(reference ? "/api/sessions/reference" : `/api/sessions/${sessionId}/confirm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify(reference ? { ...body, ...reference } : body),
       });
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
@@ -76,29 +78,35 @@ export function SessionActions({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={roomy ? "space-y-3" : "flex flex-col gap-2"}>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={busy} onClick={() => submit({ status: "taught" })}>
-          Đã dạy
+        <Button size={roomy ? "default" : "sm"} className={roomy ? "min-h-11 rounded-xl" : undefined} disabled={busy} onClick={() => submit({ status: "taught" })}>
+          <Check aria-hidden="true" /> Đã dạy
         </Button>
         <Button
-          size="sm"
+          size={roomy ? "default" : "sm"}
+          className={roomy ? "min-h-11 rounded-xl" : undefined}
           variant="outline"
           disabled={busy}
           aria-expanded={absentOpen}
           onClick={() => setAbsentOpen((v) => !v)}
         >
-          Nghỉ…
+          <CircleMinus aria-hidden="true" /> Nghỉ…
         </Button>
         {editing && (
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(false)}>
+          <Button size={roomy ? "default" : "sm"} variant="ghost" disabled={busy} onClick={() => {
+            setEditing(false);
+            setAbsentOpen(false);
+            setReason("");
+            setError(null);
+          }}>
             Huỷ
           </Button>
         )}
       </div>
       {absentOpen && (
         <form
-          className="flex flex-wrap gap-2"
+          className={roomy ? "flex flex-wrap gap-2 rounded-xl border border-indigo-100 dark:border-indigo-900/60 bg-indigo-50/50 dark:bg-indigo-950/35 p-3" : "flex flex-wrap gap-2"}
           onSubmit={(e) => {
             e.preventDefault();
             if (!reason.trim()) {
@@ -109,7 +117,7 @@ export function SessionActions({
           }}
         >
           <Input
-            className="h-8 max-w-xs"
+            className={roomy ? "h-11 flex-[1_1_12rem] bg-card" : "h-8 max-w-xs"}
             placeholder="Lý do nghỉ (bắt buộc)"
             aria-label="Lý do nghỉ"
             maxLength={REASON_MAX_LENGTH}
@@ -118,7 +126,7 @@ export function SessionActions({
             aria-invalid={!!error}
             autoFocus
           />
-          <Button size="sm" type="submit" variant="destructive" disabled={busy}>
+          <Button size={roomy ? "default" : "sm"} className={roomy ? "min-h-11 rounded-xl" : undefined} type="submit" disabled={busy}>
             Lưu nghỉ
           </Button>
         </form>

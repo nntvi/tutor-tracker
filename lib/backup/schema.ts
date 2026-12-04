@@ -14,6 +14,7 @@ export type StudentRow = {
   name: string;
   fee_per_session: number;
   start_date: string;
+  stop_date: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -28,6 +29,7 @@ export type ScheduleRow = {
   updated_at: string;
   archived_at: string | null;
   effective_from: string | null;
+  calendar_from: string | null;
 };
 
 export type SessionRow = {
@@ -35,6 +37,7 @@ export type SessionRow = {
   student_id: number;
   schedule_id: number;
   session_date: string;
+  time_unknown: 0 | 1;
   start_time: string;
   end_time: string;
   fee: number;
@@ -71,7 +74,7 @@ export type BackupSummary = {
 
 /** Thứ tự cột: dùng cho cả export, kiểm tra khoá và INSERT khi khôi phục. */
 export const TABLE_COLUMNS = {
-  students: ["id", "name", "fee_per_session", "start_date", "created_at", "updated_at"],
+  students: ["id", "name", "fee_per_session", "start_date", "stop_date", "created_at", "updated_at"],
   student_schedules: [
     "id",
     "student_id",
@@ -82,12 +85,14 @@ export const TABLE_COLUMNS = {
     "updated_at",
     "archived_at",
     "effective_from",
+    "calendar_from",
   ],
   sessions: [
     "id",
     "student_id",
     "schedule_id",
     "session_date",
+    "time_unknown",
     "start_time",
     "end_time",
     "fee",
@@ -205,7 +210,8 @@ export function validateBackup(input: unknown, schemaVersion: number): BackupFil
         : "Phiên bản định dạng tệp sao lưu không được hỗ trợ.",
     ]);
   }
-  if (input.schemaVersion !== schemaVersion) {
+  const isLegacy = schemaVersion === 5 && (input.schemaVersion === 2 || input.schemaVersion === 3 || input.schemaVersion === 4);
+  if (input.schemaVersion !== schemaVersion && !isLegacy) {
     throw new BackupValidationError([
       typeof input.schemaVersion === "number" && input.schemaVersion > schemaVersion
         ? `Tệp sao lưu dùng cơ sở dữ liệu phiên bản ${input.schemaVersion}, mới hơn ứng dụng (${schemaVersion}). Hãy cập nhật ứng dụng.`
@@ -226,7 +232,10 @@ export function validateBackup(input: unknown, schemaVersion: number): BackupFil
 
   // Học viên
   const students = new Map<number, StudentRow>();
-  (tables.students as unknown[]).forEach((row, i) => {
+  const studentRows = (tables.students as unknown[]).map((row) =>
+    (input.schemaVersion === 2 || input.schemaVersion === 3) && isPlainObject(row) && !Object.hasOwn(row, "stop_date") ? { ...row, stop_date: null } : row,
+  );
+  studentRows.forEach((row, i) => {
     if (c.full || !checkShape(c, "students", row, i)) return;
     const w = `Học viên dòng ${i + 1}`;
     const r = row as StudentRow;
@@ -242,13 +251,19 @@ export function validateBackup(input: unknown, schemaVersion: number): BackupFil
     }
     if (!isMoney(r.fee_per_session)) bad("học phí phải là số nguyên không âm.");
     if (typeof r.start_date !== "string" || !isRealDate(r.start_date)) bad("ngày bắt đầu sai.");
+    if (r.stop_date !== null && (typeof r.stop_date !== "string" || !isRealDate(r.stop_date) || r.stop_date < r.start_date)) {
+      bad("ngày ngừng học sai.");
+    }
     if (!isUtcStamp(r.created_at) || !isUtcStamp(r.updated_at)) bad("mốc thời gian sai.");
     if (ok) students.set(r.id, r);
   });
 
   // Lịch
   const schedules = new Map<number, ScheduleRow>();
-  (tables.student_schedules as unknown[]).forEach((row, i) => {
+  const scheduleRows = (tables.student_schedules as unknown[]).map((row) =>
+    isLegacy && isPlainObject(row) && !Object.hasOwn(row, "calendar_from") ? { ...row, calendar_from: null } : row,
+  );
+  scheduleRows.forEach((row, i) => {
     if (c.full || !checkShape(c, "student_schedules", row, i)) return;
     const w = `Lịch dòng ${i + 1}`;
     const r = row as ScheduleRow;
@@ -273,13 +288,21 @@ export function validateBackup(input: unknown, schemaVersion: number): BackupFil
       const m = typeof r.effective_from === "string" ? LOCAL_STAMP_RE.exec(r.effective_from) : null;
       if (!m || !isRealDate(m[1])) bad("thời điểm hiệu lực sai.");
     }
+    if (r.calendar_from !== null && (typeof r.calendar_from !== "string" || !isRealDate(r.calendar_from))) {
+      bad("ngày bắt đầu hiển thị trên lịch sai.");
+    }
     if (ok) schedules.set(r.id, r);
   });
 
   // Buổi học
   const sessionIds = new Set<number>();
   const perScheduleDate = new Set<string>();
-  (tables.sessions as unknown[]).forEach((row, i) => {
+  const sessionRows = (tables.sessions as unknown[]).map((row) =>
+    input.schemaVersion === 2 && isPlainObject(row) && !Object.hasOwn(row, "time_unknown")
+      ? { ...row, time_unknown: 0 }
+      : row,
+  );
+  sessionRows.forEach((row, i) => {
     if (c.full || !checkShape(c, "sessions", row, i)) return;
     const w = `Buổi học dòng ${i + 1}`;
     const r = row as SessionRow;
@@ -302,6 +325,10 @@ export function validateBackup(input: unknown, schemaVersion: number): BackupFil
     if (typeof r.start_time !== "string" || !TIME_RE.test(r.start_time)) bad("giờ bắt đầu sai.");
     else if (typeof r.end_time !== "string" || !TIME_RE.test(r.end_time)) bad("giờ kết thúc sai.");
     else if (r.end_time <= r.start_time) bad("giờ kết thúc phải sau giờ bắt đầu.");
+    if ((r.time_unknown !== 0 && r.time_unknown !== 1) ||
+        (r.time_unknown === 1 && r.status === "scheduled")) {
+      bad("Cờ thiếu giờ chỉ dùng cho buổi đã xác nhận.");
+    }
     if (!isMoney(r.fee)) bad("đơn giá phải là số nguyên không âm.");
     if (r.status !== "scheduled" && r.status !== "taught" && r.status !== "absent") {
       bad("trạng thái phải là scheduled, taught hoặc absent.");
@@ -320,5 +347,5 @@ export function validateBackup(input: unknown, schemaVersion: number): BackupFil
   });
 
   if (c.problems.length) throw new BackupValidationError(c.problems);
-  return input as unknown as BackupFile;
+  return { ...input, schemaVersion, tables: { ...tables, students: studentRows, student_schedules: scheduleRows, sessions: sessionRows } } as unknown as BackupFile;
 }

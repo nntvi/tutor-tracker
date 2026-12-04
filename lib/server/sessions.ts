@@ -3,6 +3,7 @@
 
 import type { DatabaseSync } from "node:sqlite";
 
+import { getPage } from "@/lib/pagination";
 import { getDb, transaction } from "./db";
 import {
   addDays,
@@ -24,6 +25,7 @@ type SessionRow = {
   start_time: string;
   end_time: string;
   fee: number;
+  time_unknown: number;
   status: SessionStatus;
   absence_reason: string | null;
   confirmed_at: string | null;
@@ -33,9 +35,11 @@ const NOW_UTC = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 /** Biểu thức SQL: buổi đã qua giờ kết thúc so với tham số :stamp. */
 const ENDED_SQL = "(se.session_date || ' ' || se.end_time) <= ?";
 
+const VISIBLE_SESSION = "(se.status <> 'scheduled' OR s.stop_date IS NULL OR se.session_date < s.stop_date)";
+
 const SELECT_SESSION = `
   SELECT se.id, se.student_id, s.name AS student_name, se.schedule_id, se.session_date,
-         se.start_time, se.end_time, se.fee, se.status, se.absence_reason, se.confirmed_at
+         se.start_time, se.end_time, se.time_unknown, se.fee, se.status, se.absence_reason, se.confirmed_at
     FROM sessions se
     JOIN students s ON s.id = se.student_id`;
 
@@ -49,6 +53,7 @@ function toSession(r: SessionRow, now: LocalNow): Session {
     startTime: r.start_time,
     endTime: r.end_time,
     fee: r.fee,
+    timeUnknown: r.time_unknown === 1,
     status: r.status,
     absenceReason: r.absence_reason,
     confirmedAt: r.confirmed_at,
@@ -65,6 +70,7 @@ type ActiveScheduleRow = {
   end_time: string;
   effective_from: string | null;
   start_date: string;
+  stop_date: string | null;
   fee_per_session: number;
 };
 
@@ -87,7 +93,7 @@ export function generateSessionsIn(
   const schedules = db
     .prepare(
       `SELECT sc.id, sc.student_id, sc.weekday, sc.start_time, sc.end_time, sc.effective_from,
-              s.start_date, s.fee_per_session
+              s.start_date, s.stop_date, s.fee_per_session
          FROM student_schedules sc
          JOIN students s ON s.id = sc.student_id
         WHERE sc.archived_at IS NULL ${studentId === undefined ? "" : "AND sc.student_id = ?"}`,
@@ -121,7 +127,7 @@ export function generateSessionsIn(
     }
     if (from > now.date) continue;
     const first = addDays(from, (sc.weekday - isoWeekday(from) + 7) % 7);
-    for (let d = first; d <= now.date; d = addDays(d, 7)) {
+    for (let d = first; d <= now.date && (!sc.stop_date || d < sc.stop_date); d = addDays(d, 7)) {
       if (existing.has(`${sc.id}|${d}`)) continue;
       if (opts.endedOnly && `${d} ${sc.end_time}` > now.stamp) continue;
       // Lịch thêm/sửa giữa chừng: bỏ buổi đã kết thúc trước khi lịch có hiệu lực.
@@ -167,11 +173,11 @@ export function getSessionOverview(): { now: LocalNow; today: Session[]; pending
   transaction(db, () => generateSessionsIn(db, now));
 
   const today = db
-    .prepare(`${SELECT_SESSION} WHERE se.session_date = ? ORDER BY se.start_time, s.name`)
+    .prepare(`${SELECT_SESSION} WHERE se.session_date = ? AND ${VISIBLE_SESSION} ORDER BY se.start_time, s.name`)
     .all(now.date) as unknown as SessionRow[];
   const pending = db
     .prepare(
-      `${SELECT_SESSION} WHERE se.status = 'scheduled' AND ${ENDED_SQL}
+      `${SELECT_SESSION} WHERE se.status = 'scheduled' AND ${VISIBLE_SESSION} AND ${ENDED_SQL}
         ORDER BY se.session_date, se.start_time, s.name`,
     )
     .all(now.stamp) as unknown as SessionRow[];
@@ -183,49 +189,103 @@ export function getSessionOverview(): { now: LocalNow; today: Session[]; pending
   };
 }
 
+export function listSessionsBetween(from: string, to: string, now: LocalNow): Session[] {
+  const rows = getDb()
+    .prepare(`${SELECT_SESSION} WHERE se.session_date BETWEEN ? AND ? AND ${VISIBLE_SESSION}`)
+    .all(from, to) as unknown as SessionRow[];
+  return rows.map((row) => toSession(row, now));
+}
+
 /** Buổi của một học viên, mới nhất trước. */
-export function listStudentSessions(studentId: number, limit = 60): Session[] {
+export function listStudentSessions(studentId: number, requestedPage?: string, pageSize = 10) {
   const db = getDb();
   const now = localNow();
   transaction(db, () => generateSessionsIn(db, now, studentId));
+  const { total } = db.prepare(`SELECT COUNT(*) AS total FROM sessions se JOIN students s ON s.id = se.student_id WHERE se.student_id = ? AND ${VISIBLE_SESSION}`).get(studentId) as { total: number };
+  const page = getPage(requestedPage, total, pageSize);
   const rows = db
     .prepare(
-      `${SELECT_SESSION} WHERE se.student_id = ?
-        ORDER BY se.session_date DESC, se.start_time DESC LIMIT ?`,
+      `${SELECT_SESSION} WHERE se.student_id = ? AND ${VISIBLE_SESSION}
+        ORDER BY se.session_date DESC, se.start_time DESC, se.id DESC LIMIT ? OFFSET ?`,
     )
-    .all(studentId, limit) as unknown as SessionRow[];
-  return rows.map((r) => toSession(r, now));
+    .all(studentId, pageSize, page.offset) as unknown as SessionRow[];
+  return { sessions: rows.map((r) => toSession(r, now)), page, total };
 }
 
 export type ConfirmResult =
   | { kind: "ok"; changed: boolean; session: Session }
   | { kind: "not_found" }
-  | { kind: "not_ended"; session: Session };
+  | { kind: "not_ended"; endTime: string };
 
-/**
- * Xác nhận một buổi. Chỉ cho phép sau giờ kết thúc (kiểm tra ở server).
- * Idempotent: gửi lại cùng trạng thái + lý do thì không ghi gì (changed = false).
- * Gửi trạng thái khác cho buổi đã xác nhận được coi là sửa lại xác nhận.
- */
+function sessionById(db: DatabaseSync, id: number): SessionRow | undefined {
+  return db.prepare(`${SELECT_SESSION} WHERE se.id = ? AND ${VISIBLE_SESSION}`).get(id) as SessionRow | undefined;
+}
+
+function confirmStoredSession(db: DatabaseSync, row: SessionRow, now: LocalNow, input: ConfirmInput): ConfirmResult {
+  if (`${row.session_date} ${row.end_time}` > now.stamp) return { kind: "not_ended", endTime: row.end_time };
+  if (row.status === input.status && row.absence_reason === input.reason) {
+    return { kind: "ok", changed: false, session: toSession(row, now) };
+  }
+  db.prepare(
+    `UPDATE sessions
+        SET status = ?, absence_reason = ?, confirmed_at = ${NOW_UTC}, updated_at = ${NOW_UTC}
+      WHERE id = ?`,
+  ).run(input.status, input.reason, row.id);
+  return { kind: "ok", changed: true, session: toSession(sessionById(db, row.id)!, now) };
+}
+
+/** Xác nhận sau giờ kết thúc. Gửi lại cùng trạng thái và lý do không ghi thêm. */
 export function confirmSession(id: number, input: ConfirmInput): ConfirmResult {
   const db = getDb();
-  return transaction(db, (): ConfirmResult => {
+  return transaction(db, () => {
+    const row = sessionById(db, id);
+    return row ? confirmStoredSession(db, row, localNow(), input) : { kind: "not_found" };
+  });
+}
+
+type ReferenceSlot = {
+  student_id: number;
+  weekday: number;
+  start_time: string;
+  end_time: string;
+  calendar_from: string;
+  effective_from: string;
+  start_date: string;
+  stop_date: string | null;
+  fee: number;
+};
+
+/** Ô tham chiếu chỉ thành bản ghi buổi học khi người dùng xác nhận. */
+export function confirmReferenceSession(scheduleId: number, date: string, input: ConfirmInput): ConfirmResult {
+  const db = getDb();
+  return transaction(db, () => {
+    const slot = db.prepare(
+      `SELECT sc.student_id, sc.weekday, sc.start_time, sc.end_time, sc.calendar_from, sc.effective_from,
+              s.start_date, s.stop_date,
+              COALESCE((SELECT fee FROM sessions
+                         WHERE student_id = s.id AND session_date <= ? AND status IN ('taught', 'absent')
+                         ORDER BY session_date DESC, start_time DESC, id DESC LIMIT 1), s.fee_per_session) AS fee
+         FROM student_schedules sc JOIN students s ON s.id = sc.student_id
+        WHERE sc.id = ? AND sc.calendar_from IS NOT NULL AND sc.effective_from IS NOT NULL`,
+    ).get(date, scheduleId) as ReferenceSlot | undefined;
+    if (!slot || date < slot.start_date || date < slot.calendar_from ||
+        (slot.stop_date && date >= slot.stop_date) || isoWeekday(date) !== slot.weekday ||
+        `${date} ${slot.end_time}` > slot.effective_from) return { kind: "not_found" };
+
     const now = localNow();
-    const get = () =>
-      db.prepare(`${SELECT_SESSION} WHERE se.id = ?`).get(id) as SessionRow | undefined;
-    const row = get();
-    if (!row) return { kind: "not_found" };
-    if (`${row.session_date} ${row.end_time}` > now.stamp) {
-      return { kind: "not_ended", session: toSession(row, now) };
-    }
-    if (row.status === input.status && row.absence_reason === input.reason) {
-      return { kind: "ok", changed: false, session: toSession(row, now) };
-    }
-    db.prepare(
-      `UPDATE sessions
-          SET status = ?, absence_reason = ?, confirmed_at = ${NOW_UTC}, updated_at = ${NOW_UTC}
-        WHERE id = ?`,
-    ).run(input.status, input.reason, id);
-    return { kind: "ok", changed: true, session: toSession(get()!, now) };
+    if (`${date} ${slot.end_time}` > now.stamp) return { kind: "not_ended", endTime: slot.end_time };
+    const existing = db.prepare(
+      `${SELECT_SESSION} WHERE se.student_id = ? AND se.session_date = ?
+        AND (se.schedule_id = ? OR (se.start_time = ? AND se.end_time = ?))
+        ORDER BY (se.schedule_id = ?) DESC, se.id LIMIT 1`,
+    ).get(slot.student_id, date, scheduleId, slot.start_time, slot.end_time, scheduleId) as SessionRow | undefined;
+    if (existing) return confirmStoredSession(db, existing, now, input);
+
+    const { lastInsertRowid } = db.prepare(
+      `INSERT INTO sessions
+        (student_id, schedule_id, session_date, start_time, end_time, fee, status, absence_reason, confirmed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${NOW_UTC})`,
+    ).run(slot.student_id, scheduleId, date, slot.start_time, slot.end_time, slot.fee, input.status, input.reason);
+    return { kind: "ok", changed: true, session: toSession(sessionById(db, Number(lastInsertRowid))!, now) };
   });
 }

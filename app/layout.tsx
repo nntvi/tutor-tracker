@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { AppNav } from "@/components/app-nav";
 import { SessionReminder } from "@/components/session-reminder";
 import "./globals.css";
 
@@ -14,27 +14,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi">
+    <html lang="vi" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('tutor-tracker-theme')==='dark')document.documentElement.classList.add('dark')}catch{}" }} />
+      </head>
       <body className="min-h-screen font-sans">
-        <header className="border-b">
-          <nav className="mx-auto flex max-w-3xl items-center gap-5 px-4 py-3 text-sm">
-            <Link href="/" className="font-semibold">
-              Sổ gia sư
-            </Link>
-            <Link href="/" className="text-muted-foreground hover:text-foreground">
-              Tổng quan
-            </Link>
-            <Link href="/students" className="text-muted-foreground hover:text-foreground">
-              Học viên
-            </Link>
-            <Link href="/fees" className="text-muted-foreground hover:text-foreground">
-              Học phí
-            </Link>
-            <Link href="/backup" className="text-muted-foreground hover:text-foreground">
-              Sao lưu
-            </Link>
-          </nav>
-        </header>
+        <AppNav />
         <SessionReminder />
         {children}
       </body>

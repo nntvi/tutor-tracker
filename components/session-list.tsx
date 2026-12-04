@@ -5,20 +5,20 @@ import { cn } from "@/lib/utils";
 import { isoWeekday, STATUS_LABELS, type Session } from "@/lib/sessions/schema";
 import { WEEKDAY_LABELS, formatDateVi, formatVnd, type Weekday } from "@/lib/students/schema";
 
-function StatusBadge({ s }: { s: Session }) {
+export function StatusBadge({ s }: { s: Session }) {
   let label: string = STATUS_LABELS[s.status];
   let tone = "bg-secondary text-secondary-foreground";
   if (s.status === "scheduled") {
     if (s.ended) {
       label = "Chờ xác nhận";
-      tone = "bg-amber-100 text-amber-900";
+      tone = "bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200";
     } else {
       label = "Sắp/đang học";
     }
   } else if (s.status === "taught") {
-    tone = "bg-emerald-100 text-emerald-900";
+    tone = "bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200";
   } else {
-    tone = "bg-rose-100 text-rose-900";
+    tone = "bg-rose-100 dark:bg-rose-950/80 text-rose-900 dark:text-rose-200";
   }
   return <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium", tone)}>{label}</span>;
 }
@@ -53,7 +53,7 @@ export function SessionList({
                 </span>
               )}
               <span className="tabular-nums">
-                {s.startTime}–{s.endTime}
+                {s.timeUnknown ? "Chưa ghi giờ" : `${s.startTime}–${s.endTime}`}
               </span>
               {showStudent && (
                 <Link href={`/students/${s.studentId}`} className="font-medium hover:underline">

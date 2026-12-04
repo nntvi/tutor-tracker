@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
+import { formatDateVi } from "@/lib/students/schema";
 import { SESSIONS_CHANGED_EVENT, type Session } from "@/lib/sessions/schema";
 
 const POLL_MS = 30_000; // hỏi server (đồng thời sinh bù buổi mới)
@@ -106,11 +107,13 @@ export function SessionReminder() {
   if (due.length === 0) return null;
 
   const fresh = due.filter((s) => justDue.includes(s.id));
+  const target = fresh.at(-1) ?? due[0];
+  const targetMonth = target.date.slice(0, 7);
   return (
     <div
       role="status"
       aria-live="polite"
-      className="border-b border-amber-300 bg-amber-50 text-amber-950"
+      className="border-b border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/55 text-amber-950 dark:text-amber-200"
     >
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
         <p>
@@ -119,7 +122,7 @@ export function SessionReminder() {
               <strong>Đã tới giờ kết thúc:</strong>{" "}
               {fresh
                 .slice(-3)
-                .map((s) => `${s.studentName} ${s.startTime}–${s.endTime}`)
+                .map((s) => `${s.studentName} · ${formatDateVi(s.date)} · ${s.startTime}–${s.endTime}`)
                 .join(", ")}
               {due.length > fresh.length && ` · tổng ${due.length} buổi chờ xác nhận`}
             </>
@@ -130,7 +133,7 @@ export function SessionReminder() {
           )}
         </p>
         <Link
-          href="/#cho-xac-nhan"
+          href={`/?month=${targetMonth}#buoi-${target.id}`}
           className="font-medium underline underline-offset-4"
           onClick={() => setJustDue([])}
         >

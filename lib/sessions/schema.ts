@@ -20,6 +20,7 @@ export type Session = {
   date: string; // "YYYY-MM-DD" theo giờ VN
   startTime: string; // "HH:MM"
   endTime: string; // "HH:MM"
+  timeUnknown: boolean;
   fee: number; // học phí chụp tại buổi
   status: SessionStatus;
   absenceReason: string | null;
@@ -82,6 +83,8 @@ export const STATUS_LABELS: Record<SessionStatus, string> = {
   taught: "Đã dạy",
   absent: "Nghỉ",
 };
+
+export type ReferenceTarget = { scheduleId: number; date: string };
 
 export type ConfirmInput = { status: "taught"; reason: null } | { status: "absent"; reason: string };
 

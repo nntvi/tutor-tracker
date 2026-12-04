@@ -9,6 +9,16 @@ Theo dõi học viên, buổi học và học phí. Chạy trên máy của bạ
 
 ## Mở app
 
+Trên máy mới, cài Git và Node.js rồi clone bằng URL của repo:
+
+```sh
+git clone URL_REPO so-gia-su
+cd so-gia-su
+npm run open
+```
+
+Nếu repo riêng tư, tài khoản dùng để clone cần được cấp quyền truy cập.
+
 **macOS:** nhấp đúp tệp **`Mo So gia su.command`** trong thư mục này.
 
 - Lần đầu macOS có thể chặn: nhấp chuột phải vào tệp → **Mở** → **Mở**.
@@ -26,8 +36,19 @@ Lần đầu app tự cài thư viện và chuẩn bị (vài phút). Khi sẵn 
 
 ## Dữ liệu và sao lưu
 
-Dữ liệu nằm ngoài thư mục mã, đường dẫn hiện ở cuối trang Tổng quan
-(macOS: `~/Library/Application Support/tutor-tracker/tutor-tracker.db`).
+Ở **Lịch dạy**, bấm nút **+** trong ô ngày để điền sẵn ngày bắt đầu và thứ
+của buổi đầu tiên. Lịch xuất hiện sau khi lưu. Nếu học viên xin nghỉ hẳn,
+mở hồ sơ và chọn **Ngừng học** để đặt ngày ngừng xếp lịch.
+
+Trong **Học phí → Thực tế**, chọn tháng hoặc **Tính theo khoảng ngày** để
+tổng kết số buổi và học phí. Bấm **Tin nhắn** ở hàng học viên để sao chép
+nội dung gửi phụ huynh.
+
+Mở **Học phí → Dự tính** để chọn tháng và xem tổng nếu dạy đủ theo
+lịch. Có thể tính từ lịch đã lưu hoặc nhập thêm lịch thử. Lịch thử dùng để
+xem trước. Để lưu lịch chính thức, vào **Học viên**.
+
+Dữ liệu nằm ngoài thư mục mã (macOS: `~/Library/Application Support/tutor-tracker/tutor-tracker.db`).
 
 Trang **Sao lưu** trong app:
 
@@ -35,7 +56,7 @@ Trang **Sao lưu** trong app:
 - **Khôi phục**: chọn tệp, app kiểm tra rồi hiện so sánh với dữ liệu hiện tại. Khôi phục
   **thay thế toàn bộ** dữ liệu, nên tải bản hiện tại trước. Nếu có lỗi, dữ liệu cũ giữ nguyên.
 
-Chuyển sang máy mới: tải bản sao lưu ở máy cũ → clone và mở app ở máy mới → Sao lưu → Khôi phục.
+Bản clone mở với dữ liệu trống. Để chuyển dữ liệu sang máy mới, tải bản sao lưu ở máy cũ, chuyển tệp riêng, rồi vào **Sao lưu → Khôi phục** trên máy mới.
 
 Dùng tệp dữ liệu khác (ví dụ để thử): đặt biến môi trường `TUTOR_TRACKER_DB_PATH`, ví dụ
 `TUTOR_TRACKER_DB_PATH=/tmp/thu.db npm run open`.

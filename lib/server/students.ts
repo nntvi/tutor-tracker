@@ -5,6 +5,7 @@ import { generateSessionsIn, syncUpcomingIn } from "./sessions";
 import { localNow } from "@/lib/sessions/schema";
 import {
   StudentValidationError,
+  isValidDate,
   sortSchedules,
   type FieldErrors,
   type Schedule,
@@ -18,6 +19,7 @@ type StudentRow = {
   name: string;
   fee_per_session: number;
   start_date: string;
+  stop_date: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -28,6 +30,8 @@ type ScheduleRow = {
   weekday: number;
   start_time: string;
   end_time: string;
+  effective_from: string | null;
+  calendar_from: string | null;
 };
 
 const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
@@ -38,6 +42,8 @@ function toSchedule(r: ScheduleRow): Schedule {
     weekday: r.weekday as Weekday,
     startTime: r.start_time,
     endTime: r.end_time,
+    effectiveFrom: r.effective_from,
+    calendarFrom: r.calendar_from,
   };
 }
 
@@ -47,6 +53,7 @@ function toStudent(r: StudentRow, schedules: ScheduleRow[]): Student {
     name: r.name,
     feePerSession: r.fee_per_session,
     startDate: r.start_date,
+    stopDate: r.stop_date,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     schedules: sortSchedules(schedules.map(toSchedule)),
@@ -60,7 +67,7 @@ export function listStudents(): Student[] {
     .all() as unknown as StudentRow[];
   const schedules = db
     .prepare(
-      "SELECT id, student_id, weekday, start_time, end_time FROM student_schedules WHERE archived_at IS NULL",
+      "SELECT id, student_id, weekday, start_time, end_time, effective_from, calendar_from FROM student_schedules WHERE archived_at IS NULL",
     )
     .all() as unknown as ScheduleRow[];
 
@@ -75,6 +82,22 @@ export function listStudents(): Student[] {
     .sort((a, b) => a.name.localeCompare(b.name, "vi"));
 }
 
+/** Lịch tham chiếu cũ vẫn hiển thị sau khi thay giờ của lịch tuần hiện tại. */
+export function listArchivedCalendarReferences(): Map<number, Schedule[]> {
+  const rows = getDb().prepare(
+    `SELECT id, student_id, weekday, start_time, end_time, effective_from, calendar_from
+       FROM student_schedules
+      WHERE archived_at IS NOT NULL AND calendar_from IS NOT NULL AND effective_from IS NOT NULL`,
+  ).all() as unknown as ScheduleRow[];
+  const byStudent = new Map<number, Schedule[]>();
+  for (const row of rows) {
+    const entries = byStudent.get(row.student_id) ?? [];
+    entries.push(toSchedule(row));
+    byStudent.set(row.student_id, entries);
+  }
+  return byStudent;
+}
+
 export function getStudent(id: number): Student | null {
   const db = getDb();
   const row = db.prepare("SELECT * FROM students WHERE id = ?").get(id) as
@@ -83,7 +106,7 @@ export function getStudent(id: number): Student | null {
   if (!row) return null;
   const schedules = db
     .prepare(
-      "SELECT id, student_id, weekday, start_time, end_time FROM student_schedules WHERE student_id = ? AND archived_at IS NULL",
+      "SELECT id, student_id, weekday, start_time, end_time, effective_from, calendar_from FROM student_schedules WHERE student_id = ? AND archived_at IS NULL",
     )
     .all(id) as unknown as ScheduleRow[];
   return toStudent(row, schedules);
@@ -123,8 +146,11 @@ export function createStudent(input: StudentInput): Student {
 export function updateStudent(id: number, input: StudentInput): Student | null {
   const db = getDb();
   const found = transaction(db, () => {
-    const exists = db.prepare("SELECT 1 FROM students WHERE id = ?").get(id);
-    if (!exists) return false;
+    const current = db.prepare("SELECT stop_date FROM students WHERE id = ?").get(id) as { stop_date: string | null } | undefined;
+    if (!current) return false;
+    if (current.stop_date && input.startDate > current.stop_date) {
+      throw new StudentValidationError({ startDate: "Ngày bắt đầu phải trước hoặc bằng ngày ngừng học." });
+    }
 
     // Chốt lịch sử trước khi sửa: sinh bù các buổi ĐÃ KẾT THÚC theo lịch/học phí CŨ
     // (phòng khi app tắt nhiều ngày), để lịch mới không bị suy diễn ngược về quá khứ.
@@ -155,9 +181,17 @@ export function updateStudent(id: number, input: StudentInput): Student | null {
     // Lịch thêm/sửa chỉ có hiệu lực từ bây giờ (effective_from); lịch không đổi giữ nguyên.
     const keep = new Set<number>();
     const changed: number[] = [];
+    const archiveReference = db.prepare(
+      `INSERT INTO student_schedules
+        (student_id, weekday, start_time, end_time, effective_from, calendar_from, archived_at)
+       SELECT student_id, weekday, start_time, end_time, effective_from, calendar_from, ${NOW}
+         FROM student_schedules
+        WHERE id = ? AND student_id = ? AND calendar_from IS NOT NULL
+          AND (weekday IS NOT ? OR start_time IS NOT ? OR end_time IS NOT ?)`,
+    );
     const update = db.prepare(
       `UPDATE student_schedules
-         SET weekday = ?, start_time = ?, end_time = ?, effective_from = ?, updated_at = ${NOW}
+         SET weekday = ?, start_time = ?, end_time = ?, effective_from = ?, calendar_from = NULL, updated_at = ${NOW}
        WHERE id = ? AND student_id = ?
          AND (weekday IS NOT ? OR start_time IS NOT ? OR end_time IS NOT ?)`,
     );
@@ -167,6 +201,7 @@ export function updateStudent(id: number, input: StudentInput): Student | null {
     for (const s of input.schedules) {
       if (s.id !== undefined) {
         keep.add(s.id);
+        archiveReference.run(s.id, id, s.weekday, s.startTime, s.endTime);
         const res = update.run(
           s.weekday, s.startTime, s.endTime, now.stamp,
           s.id, id, s.weekday, s.startTime, s.endTime,
@@ -197,4 +232,19 @@ export function updateStudent(id: number, input: StudentInput): Student | null {
     return true;
   });
   return found ? getStudent(id) : null;
+}
+
+export function stopStudent(id: number, date: string): boolean {
+  if (!isValidDate(date)) throw new StudentValidationError({ stopDate: "Vui lòng chọn ngày ngừng học hợp lệ." });
+  const db = getDb();
+  return transaction(db, () => {
+    const student = db.prepare("SELECT start_date, stop_date FROM students WHERE id = ?").get(id) as
+      { start_date: string; stop_date: string | null } | undefined;
+    if (!student) return false;
+    if (date < student.start_date) throw new StudentValidationError({ stopDate: "Ngày ngừng học phải từ ngày bắt đầu trở đi." });
+    if (student.stop_date === date) return true;
+    if (student.stop_date) throw new StudentValidationError({ stopDate: "Học viên đã có ngày ngừng học." });
+    db.prepare(`UPDATE students SET stop_date = ?, updated_at = ${NOW} WHERE id = ?`).run(date, id);
+    return true;
+  });
 }
