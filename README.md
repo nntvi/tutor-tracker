@@ -1,6 +1,6 @@
 # Tutor Tracker
 
-Tutor Tracker (Sổ gia sư) is a local-first app for independent tutors. It brings weekly schedules, lesson attendance, and tuition reports into one place, with a Vietnamese interface.
+Tutor Tracker is a local-first app for independent tutors. It brings weekly schedules, lesson attendance, and tuition reports into one place, with a Vietnamese interface.
 
 ## What you can do
 
@@ -17,7 +17,7 @@ Install Node.js 22.13 or later. The first launch needs an internet connection to
 ### Windows
 
 Download the repository as a ZIP from **Code → Download ZIP** and extract it.
-Open the extracted folder and double-click `Mo So gia su.bat`. Keep that
+Open the extracted folder and double-click `Open Tutor Tracker.bat`. Keep that
 window open while using the app. Close it to stop the app. You can put a
 shortcut to the batch file on your desktop.
 
@@ -31,22 +31,22 @@ cd tutor-tracker
 npm run open
 ```
 
-The launcher installs dependencies, builds the app, and opens it in your browser at `http://127.0.0.1:3000`. If that port is occupied, it tries the next available port. On macOS, you can also double-click `Mo So gia su.command`. Press **Ctrl+C** in the terminal to stop the app.
+The launcher installs dependencies, builds the app, and opens it in your browser at `http://127.0.0.1:3000`. If that port is occupied, it tries the next available port. On macOS, you can also double-click `Open Tutor Tracker.command`. Press **Ctrl+C** in the terminal to stop the app.
 
 ## Everyday workflow
 
-| In the app | What to do |
+| Feature | How to use it |
 | --- | --- |
-| **Lịch dạy** · Calendar | Use **+** on a date to add a student with that start date, or select a lesson to record attendance. |
-| **Học viên** · Students | Edit a student's weekly schedule and rate. Use **Ngừng học** to stop scheduling new lessons while keeping their attendance history. |
-| **Học phí → Thực tế** · Tuition reports | Select a month or **Tính theo khoảng ngày** (custom date range). Choose **Tin nhắn → Sao chép** to copy a parent-ready summary. |
-| **Học phí → Dự tính** · Forecast | Estimate tuition from saved schedules or add a trial schedule for comparison. |
+| Calendar | Click **+** on a date to add a student with that start date, or select a lesson to record attendance. |
+| Students | Edit weekly schedules and rates. Set a stop date to end future scheduling while keeping attendance history. |
+| Tuition reports | Select a month or a custom date range. Open a student's message to copy a parent-ready summary. |
+| Forecast | Estimate tuition from saved schedules or add a trial schedule for comparison. |
 
 ## Data and backups
 
 The app runs on your machine and stores its SQLite database outside the repository. On macOS, the default path is `~/Library/Application Support/tutor-tracker/tutor-tracker.db`. A fresh installation starts with an empty database.
 
-To move your data to another computer, open **Sao lưu → Tải xuống** on the original machine. Transfer the JSON backup separately, then use **Sao lưu → Khôi phục** on the new machine. Restoring replaces the destination database, so download a backup of its current data first if you need to keep it.
+To move your data to another computer, download a JSON backup from the original machine. Transfer the file separately, then restore it in the backup section on the new machine. Restoring replaces the destination database, so download a backup of its current data first if you need to keep it.
 
 For development or testing, set `TUTOR_TRACKER_DB_PATH` to use a separate database.
 

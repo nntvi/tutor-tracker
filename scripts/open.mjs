@@ -3,7 +3,7 @@
 // mở trình duyệt (không cài/build lại); nếu chưa thì tự cài thư viện (lần đầu, cần mạng),
 // tự build khi mã thay đổi, chạy server CHỈ trên 127.0.0.1 rồi mở trình duyệt khi sẵn sàng.
 // TUTOR_TRACKER_NO_BROWSER=1: không mở trình duyệt. PORT: cổng bắt đầu dò (mặc định 3000).
-// Dùng chung cho `npm run open` và tệp "Mo So gia su.command".
+// Dùng chung cho `npm run open` và tệp "Open Tutor Tracker.command".
 // Đóng app: Ctrl+C hoặc đóng cửa sổ Terminal.
 
 import { spawn, spawnSync } from "node:child_process";
