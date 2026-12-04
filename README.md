@@ -1,62 +1,46 @@
-# Sổ gia sư
+# Tutor Tracker
 
-Theo dõi học viên, buổi học và học phí. Chạy trên máy của bạn, dữ liệu không gửi đi đâu.
+Tutor Tracker (Sổ gia sư) is a local-first app for independent tutors. It brings weekly schedules, lesson attendance, and tuition reports into one place, with a Vietnamese interface.
 
-## Cần có
+## What you can do
 
-- **Node.js 22.13 trở lên** (bản LTS tại <https://nodejs.org>). Kiểm tra: `node -v`.
-- **Mạng ở lần mở đầu tiên** để tự cài thư viện. Các lần sau không cần mạng.
+- **Plan lessons** with recurring weekly schedules and a monthly calendar.
+- **Record attendance** directly from the calendar. Mark each lesson as taught or cancelled, and record a reason for cancellations.
+- **Summarize tuition** for a month or a custom date range. Reports count taught lessons and preserve the rate recorded for each one. Copy an itemized message to share with a parent.
+- **Forecast income** from saved schedules or try a different schedule before committing to it.
+- **Back up and restore** students, schedules, and lesson history using a JSON file.
 
-## Mở app
+## Quick start
 
-Trên máy mới, cài Git và Node.js rồi clone bằng URL của repo:
+Install Git and Node.js 22.13 or later. The first launch needs an internet connection to install dependencies.
 
 ```sh
-git clone URL_REPO so-gia-su
-cd so-gia-su
+git clone https://github.com/nntvi/tutor-tracker.git
+cd tutor-tracker
 npm run open
 ```
 
-Nếu repo riêng tư, tài khoản dùng để clone cần được cấp quyền truy cập.
+The launcher installs dependencies, builds the app, and opens it in your browser at `http://127.0.0.1:3000`. If that port is occupied, it tries the next available port. On macOS, you can also double-click `Mo So gia su.command`. Press **Ctrl+C** in the terminal to stop the app.
 
-**macOS:** nhấp đúp tệp **`Mo So gia su.command`** trong thư mục này.
+## Everyday workflow
 
-- Lần đầu macOS có thể chặn: nhấp chuột phải vào tệp → **Mở** → **Mở**.
-- Nếu báo không có quyền chạy, mở Terminal trong thư mục này và chạy một lần:
-  `chmod +x "Mo So gia su.command"`
+| In the app | What to do |
+| --- | --- |
+| **Lịch dạy** · Calendar | Use **+** on a date to add a student with that start date, or select a lesson to record attendance. |
+| **Học viên** · Students | Edit a student's weekly schedule and rate. Use **Ngừng học** to stop scheduling new lessons while keeping their attendance history. |
+| **Học phí → Thực tế** · Tuition reports | Select a month or **Tính theo khoảng ngày** (custom date range). Choose **Tin nhắn → Sao chép** to copy a parent-ready summary. |
+| **Học phí → Dự tính** · Forecast | Estimate tuition from saved schedules or add a trial schedule for comparison. |
 
-**Mọi hệ điều hành:** trong Terminal, tại thư mục này chạy `npm run open`.
+## Data and backups
 
-Lần đầu app tự cài thư viện và chuẩn bị (vài phút). Khi sẵn sàng, trình duyệt tự mở
-`http://127.0.0.1:3000` (nếu cổng bận sẽ dùng 3001, 3002…). App chỉ nhận kết nối từ chính máy này.
+The app runs on your machine and stores its SQLite database outside the repository. On macOS, the default path is `~/Library/Application Support/tutor-tracker/tutor-tracker.db`. A fresh installation starts with an empty database.
 
-- **Đóng:** nhấn `Ctrl+C` trong cửa sổ Terminal hoặc đóng cửa sổ đó.
-- **Mở lại:** nhấp đúp tệp `.command` (hoặc `npm run open`) như trên. Nếu app đang chạy,
-  lệnh chỉ mở lại trình duyệt. Sau khi cập nhật mã (`git pull`), app tự build lại.
+To move your data to another computer, open **Sao lưu → Tải xuống** on the original machine. Transfer the JSON backup separately, then use **Sao lưu → Khôi phục** on the new machine. Restoring replaces the destination database, so download a backup of its current data first if you need to keep it.
 
-## Dữ liệu và sao lưu
+For development or testing, set `TUTOR_TRACKER_DB_PATH` to use a separate database.
 
-Ở **Lịch dạy**, bấm nút **+** trong ô ngày để điền sẵn ngày bắt đầu và thứ
-của buổi đầu tiên. Lịch xuất hiện sau khi lưu. Nếu học viên xin nghỉ hẳn,
-mở hồ sơ và chọn **Ngừng học** để đặt ngày ngừng xếp lịch.
+```sh
+TUTOR_TRACKER_DB_PATH=/tmp/tutor-tracker-test.db npm run open
+```
 
-Trong **Học phí → Thực tế**, chọn tháng hoặc **Tính theo khoảng ngày** để
-tổng kết số buổi và học phí. Bấm **Tin nhắn** ở hàng học viên để sao chép
-nội dung gửi phụ huynh.
-
-Mở **Học phí → Dự tính** để chọn tháng và xem tổng nếu dạy đủ theo
-lịch. Có thể tính từ lịch đã lưu hoặc nhập thêm lịch thử. Lịch thử dùng để
-xem trước. Để lưu lịch chính thức, vào **Học viên**.
-
-Dữ liệu nằm ngoài thư mục mã (macOS: `~/Library/Application Support/tutor-tracker/tutor-tracker.db`).
-
-Trang **Sao lưu** trong app:
-
-- **Tải xuống** tệp `.json` chứa toàn bộ dữ liệu. Nên làm thường xuyên và cất ở nơi khác.
-- **Khôi phục**: chọn tệp, app kiểm tra rồi hiện so sánh với dữ liệu hiện tại. Khôi phục
-  **thay thế toàn bộ** dữ liệu, nên tải bản hiện tại trước. Nếu có lỗi, dữ liệu cũ giữ nguyên.
-
-Bản clone mở với dữ liệu trống. Để chuyển dữ liệu sang máy mới, tải bản sao lưu ở máy cũ, chuyển tệp riêng, rồi vào **Sao lưu → Khôi phục** trên máy mới.
-
-Dùng tệp dữ liệu khác (ví dụ để thử): đặt biến môi trường `TUTOR_TRACKER_DB_PATH`, ví dụ
-`TUTOR_TRACKER_DB_PATH=/tmp/thu.db npm run open`.
+Built with Next.js, TypeScript, shadcn/ui, and SQLite.
