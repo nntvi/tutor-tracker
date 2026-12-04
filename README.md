@@ -12,7 +12,18 @@ Tutor Tracker (Sổ gia sư) is a local-first app for independent tutors. It bri
 
 ## Quick start
 
-Install Git and Node.js 22.13 or later. The first launch needs an internet connection to install dependencies.
+Install Node.js 22.13 or later. The first launch needs an internet connection to install dependencies.
+
+### Windows
+
+Download the repository as a ZIP from **Code → Download ZIP** and extract it.
+Open the extracted folder and double-click `Mo So gia su.bat`. Keep that
+window open while using the app. Close it to stop the app. You can put a
+shortcut to the batch file on your desktop.
+
+### macOS and command line
+
+If you use Git, clone the repository and launch it with these commands:
 
 ```sh
 git clone https://github.com/nntvi/tutor-tracker.git
