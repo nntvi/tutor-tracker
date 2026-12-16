@@ -15,7 +15,7 @@ export function ThemeToggle() {
   }
 
   return (
-    <Button type="button" variant="outline" size="icon" className="ml-auto size-11 rounded-xl"
+    <Button type="button" variant="outline" size="icon" className="ml-auto size-11 rounded-md"
       aria-label="Đổi giao diện sáng hoặc tối" onClick={toggle}>
       <Sun className="hidden size-5 dark:block" aria-hidden="true" />
       <Moon className="size-5 dark:hidden" aria-hidden="true" />

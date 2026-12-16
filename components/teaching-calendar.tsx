@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CalendarDays, CalendarCheck, ChevronLeft, ChevronRight, CircleCheck, CircleMinus, Clock3, CalendarRange } from "lucide-react";
 
 import { CalendarLessonButton } from "@/components/calendar-lesson-button";
+import { ConfirmAllPending } from "@/components/confirm-all-pending";
 import { StudentDialog } from "@/components/student-dialog";
 import { Button } from "@/components/ui/button";
 import { formatMonthVi, monthRange, shiftMonth } from "@/lib/billing/schema";
@@ -22,11 +23,11 @@ export type CalendarLesson = {
 };
 
 const styles = {
-  scheduled: { icon: CalendarDays, label: "Theo lịch", color: "border-indigo-400 bg-indigo-50 dark:bg-indigo-950/45 text-indigo-950 dark:text-indigo-100 hover:bg-indigo-100 dark:hover:bg-indigo-950/80" },
-  reference: { icon: CalendarRange, label: "Lịch tham chiếu", color: "border-indigo-300 bg-indigo-50/60 dark:bg-indigo-950/45 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-950/80" },
-  pending: { icon: Clock3, label: "Chờ xác nhận", color: "border-red-600 bg-red-50 dark:bg-red-950/55 text-red-950 dark:text-red-200 hover:bg-red-100 dark:hover:bg-red-950/80" },
-  taught: { icon: CircleCheck, label: "Đã dạy", color: "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/55 text-emerald-950 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-950/80" },
-  absent: { icon: CircleMinus, label: "Nghỉ", color: "border-slate-400 bg-slate-100 dark:bg-muted text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-accent" },
+  scheduled: { icon: CalendarDays, label: "Theo lịch", color: "border-clay-200 bg-clay-50 text-clay-900 hover:bg-clay-100 dark:border-clay-400/30 dark:bg-clay-400/10 dark:text-clay-100 dark:hover:bg-clay-400/20" },
+  reference: { icon: CalendarRange, label: "Lịch cũ", color: "border-dashed border-stone-300 bg-transparent text-stone-700 hover:bg-stone-100 dark:border-stone-600 dark:text-stone-300 dark:hover:bg-accent" },
+  pending: { icon: Clock3, label: "Chờ xác nhận", color: "border-amber-800/30 bg-amber-50 text-amber-950 hover:bg-amber-100 dark:border-amber-400/25 dark:bg-amber-400/[0.07] dark:text-amber-100 dark:hover:bg-amber-400/15" },
+  taught: { icon: CircleCheck, label: "Đã dạy", color: "border-moss-200 bg-moss-50 text-moss-900 hover:bg-moss-100 dark:border-moss-400/30 dark:bg-moss-400/10 dark:text-moss-100 dark:hover:bg-moss-400/20" },
+  absent: { icon: CircleMinus, label: "Nghỉ", color: "border-stone-300 bg-stone-100 text-stone-600 hover:bg-stone-200 dark:border-stone-600 dark:bg-muted dark:text-stone-300 dark:hover:bg-accent" },
 };
 
 export function TeachingCalendar({ month, today, lessons }: {
@@ -50,22 +51,17 @@ export function TeachingCalendar({ month, today, lessons }: {
     entries.sort((a, b) => a.startTime.localeCompare(b.startTime) || a.studentName.localeCompare(b.studentName, "vi"));
   }
 
-  const pending = lessons.filter((lesson) => lesson.status === "pending");
-  const firstPending = pending.reduce<CalendarLesson | undefined>((first, lesson) =>
-    !first || `${lesson.date} ${lesson.startTime}` < `${first.date} ${first.startTime}` ? lesson : first, undefined);
-
   return (
-    <section aria-labelledby="calendar-month" className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 dark:border-border bg-card shadow-sm">
+    <section aria-labelledby="calendar-month" className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h2 id="calendar-month" className="text-xl font-semibold text-slate-950 dark:text-foreground">Tháng {formatMonthVi(month)}</h2>
-          {firstPending?.session && (
-            <Link href={`#buoi-${firstPending.session.id}`} className="inline-flex items-center gap-1.5 rounded-full border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/55 px-2.5 py-1 text-xs font-semibold text-red-800 dark:text-red-200 hover:bg-red-100 dark:hover:bg-red-950/80">
-              <Clock3 className="size-4" aria-hidden="true" /> {pending.length} chờ xác nhận
-            </Link>
-          )}
+          <h1 id="calendar-month" className="text-2xl font-semibold tracking-tight text-foreground"><span className="sr-only">Lịch dạy, </span>Tháng {formatMonthVi(month)}</h1>
+          <p className="text-sm text-muted-foreground">Hôm nay, {formatDateVi(today)}</p>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 max-sm:w-full">
+          <ConfirmAllPending ids={lessons.filter((lesson) => lesson.status === "pending" && lesson.session).map((lesson) => lesson.session!.id)} />
+          <StudentDialog />
+          <div className="flex gap-1.5">
           {month > "2000-01" && (
             <Button asChild variant="outline" size="icon" className="size-11">
               <Link href={`/?month=${shiftMonth(month, -1)}`} aria-label="Tháng trước"><ChevronLeft /></Link>
@@ -79,23 +75,50 @@ export function TeachingCalendar({ month, today, lessons }: {
               <Link href={`/?month=${shiftMonth(month, 1)}`} aria-label="Tháng sau"><ChevronRight /></Link>
             </Button>
           )}
+          </div>
         </div>
       </div>
-      <p className="px-4 pb-3 text-xs text-slate-600 dark:text-muted-foreground sm:hidden">Vuốt ngang để xem đủ tuần.</p>
-      <div className="overflow-x-auto border-y border-slate-200 dark:border-border" tabIndex={0} role="region" aria-label="Lịch theo ngày">
+      <ol aria-label="Buổi học theo ngày" className="divide-y divide-border border-y border-border sm:hidden">
+        {days.filter((day) => day >= from && day <= to && (byDay.has(day) || day === today)).map((day) => (
+          <li key={day} className={`flex gap-3 px-4 py-3 ${day === today ? "bg-clay-50/60 dark:bg-clay-400/10" : ""}`}>
+            <div className="w-14 shrink-0 text-sm">
+              <time dateTime={day} aria-current={day === today ? "date" : undefined} className={`font-semibold tabular-nums ${day === today ? "text-primary" : ""}`}>{Number(day.slice(-2))}</time>
+              <p className="text-xs text-muted-foreground">{WEEKDAY_LABELS[isoWeekday(day) as keyof typeof WEEKDAY_LABELS]}</p>
+            </div>
+            <ul className="min-w-0 flex-1 space-y-1.5">
+              {byDay.get(day)?.map((lesson) => (
+                <li key={lesson.key}>
+                  <CalendarLessonButton
+                    studentId={lesson.studentId}
+                    studentName={lesson.studentName}
+                    date={lesson.date}
+                    time={lesson.timeUnknown ? "Chưa ghi giờ" : `${lesson.startTime}–${lesson.endTime}`}
+                    status={styles[lesson.status].label}
+                    color={styles[lesson.status].color}
+                    icon={lesson.status === "pending" ? <Clock3 className="size-3.5 shrink-0" aria-hidden="true" /> : undefined}
+                    session={lesson.session}
+                    reference={lesson.reference}
+                  />
+                </li>
+              )) ?? <p className="text-sm text-muted-foreground">Không có buổi học.</p>}
+            </ul>
+          </li>
+        ))}
+      </ol>
+      <div className="hidden overflow-x-auto border-y border-border sm:block" tabIndex={0} role="region" aria-label="Lịch theo ngày">
         <div className="min-w-[760px]">
-          <div className="grid grid-cols-7 bg-slate-100/80 dark:bg-muted/80 text-center text-xs font-semibold text-slate-600 dark:text-muted-foreground">
-            {WEEKDAYS.map((day) => <div className="border-r border-slate-200 dark:border-border py-2.5 last:border-r-0" key={day}>{WEEKDAY_LABELS[day]}</div>)}
+          <div className="grid grid-cols-7 bg-muted text-center text-xs font-semibold text-muted-foreground">
+            {WEEKDAYS.map((day) => <div className="border-r border-border py-2.5 last:border-r-0" key={day}>{WEEKDAY_LABELS[day]}</div>)}
           </div>
           <div className="grid grid-cols-7 auto-rows-fr">
             {days.map((day) => {
               const inMonth = day >= from && day <= to;
               const isToday = day === today;
               return (
-                <section key={day} aria-label={formatDateVi(day)} className={`group/day relative min-w-0 min-h-24 border-t border-slate-200 dark:border-border p-1.5 sm:p-2 [&:not(:nth-child(7n))]:border-r ${inMonth ? (isToday ? "bg-indigo-50/45 dark:bg-indigo-950/25" : "bg-card") : "bg-slate-50 dark:bg-background text-slate-400 dark:text-slate-500"}`}>
+                <section key={day} aria-label={formatDateVi(day)} className={`group/day relative min-w-0 min-h-24 border-t border-border p-1.5 sm:p-2 [&:not(:nth-child(7n))]:border-r ${inMonth ? (isToday ? "bg-clay-50/60 dark:bg-clay-400/10" : "bg-card") : "bg-background text-stone-500 dark:text-stone-400"}`}>
                   <div className="mb-1.5 flex items-center justify-between gap-1">
                     <time dateTime={day} aria-current={isToday ? "date" : undefined}
-                    className={`inline-grid size-7 place-items-center rounded-full text-sm font-medium tabular-nums ${isToday ? "bg-primary text-primary-foreground" : ""}`}>
+                    className={`inline-grid size-7 place-items-center rounded-full text-sm font-medium tabular-nums ${isToday ? "bg-brand text-brand-foreground" : ""}`}>
                     {Number(day.slice(-2))}
                   </time>
                     {inMonth && <StudentDialog initialDate={day} compact />}
@@ -111,6 +134,7 @@ export function TeachingCalendar({ month, today, lessons }: {
                             time={lesson.timeUnknown ? "Chưa ghi giờ" : `${lesson.startTime}–${lesson.endTime}`}
                             status={styles[lesson.status].label}
                             color={styles[lesson.status].color}
+                            icon={lesson.status === "pending" ? <Clock3 className="size-3.5 shrink-0" aria-hidden="true" /> : undefined}
                             session={lesson.session}
                             reference={lesson.reference}
                           />
@@ -125,14 +149,14 @@ export function TeachingCalendar({ month, today, lessons }: {
         </div>
       </div>
       {lessons.length === 0 && (
-        <p className="px-4 pt-3 text-sm text-slate-600 dark:text-muted-foreground sm:px-5">
-          Tháng này chưa có lịch đã lưu. <Link href="/students" className="font-medium text-indigo-700 dark:text-indigo-300 hover:underline">Xem lịch tuần của học viên</Link>
+        <p className="px-4 pt-3 text-sm text-muted-foreground sm:px-5">
+          Tháng này chưa có lịch đã lưu. <Link href="/students" className="font-medium text-primary hover:underline">Xem lịch tuần của học viên</Link>
         </p>
       )}
-      <ul aria-label="Trạng thái buổi học" className="flex flex-wrap gap-x-4 gap-y-2 px-4 py-3 text-xs text-slate-600 dark:text-muted-foreground sm:px-5">
-        {Object.values(styles).map(({ label, icon: Icon, color }) => (
+      <ul aria-label="Trạng thái buổi học" className="flex flex-wrap gap-x-4 gap-y-2 px-4 py-3 text-xs text-muted-foreground sm:px-5">
+        {(Object.keys(styles) as (keyof typeof styles)[]).filter((key) => lessons.some((lesson) => lesson.status === key)).map((key) => ({ ...styles[key] })).map(({ label, icon: Icon, color }) => (
           <li key={label} className="flex items-center gap-1.5">
-            <span className={`grid size-6 place-items-center rounded-md border ${color}`}><Icon className="size-4" aria-hidden="true" /></span>{label}
+            <span className={`grid size-6 place-items-center rounded border ${color}`}><Icon className="size-4" aria-hidden="true" /></span>{label}
           </li>
         ))}
       </ul>

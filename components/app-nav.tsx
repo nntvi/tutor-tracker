@@ -16,12 +16,10 @@ const links = [
 export function AppNav() {
   const pathname = usePathname();
   return (
-    <header className="border-b border-indigo-100 dark:border-indigo-900/60 bg-card">
+    <header className="border-b border-border bg-card">
       <div className="mx-auto flex max-w-[112rem] flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-8 lg:px-10">
-        <Link href="/" className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-950 dark:text-foreground">
-          <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-            <GraduationCap className="size-5" aria-hidden="true" />
-          </span>
+        <Link href="/" className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-foreground">
+          <GraduationCap className="size-6 text-primary" aria-hidden="true" />
           Sổ gia sư
         </Link>
         <nav aria-label="Điều hướng chính" className="order-last flex w-full flex-wrap gap-1.5 sm:order-none sm:w-auto">
@@ -32,7 +30,7 @@ export function AppNav() {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold transition-colors sm:gap-2 sm:px-3.5 sm:text-base ${active ? "bg-indigo-100 dark:bg-button-soft text-indigo-900 dark:text-indigo-100 hover:bg-indigo-200 dark:hover:bg-accent" : "text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/45 hover:text-indigo-900 dark:hover:text-indigo-100"}`}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold transition-colors sm:gap-2 sm:px-3.5 sm:text-base ${active ? "bg-button-soft text-primary hover:bg-clay-100 dark:hover:bg-accent" : "text-stone-700 dark:text-stone-300 hover:bg-secondary hover:text-foreground"}`}
               >
                 <Icon className="size-[1.125rem] shrink-0" aria-hidden="true" />
                 {label}

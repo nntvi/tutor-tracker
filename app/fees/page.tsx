@@ -1,4 +1,4 @@
-import { CalendarDays, Calculator, CalendarRange, ChevronLeft, ChevronRight, ClipboardCheck, Wallet } from "lucide-react";
+import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 
@@ -34,24 +34,21 @@ export default async function FeesPage({ searchParams }: {
   const reportQuery = range ? `from=${range.from}&to=${range.to}` : `month=${month}`;
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] bg-slate-50 dark:bg-background">
+    <main className="min-h-[calc(100vh-4rem)] bg-background">
       <div className="mx-auto flex max-w-[112rem] flex-col gap-5 px-4 py-6 sm:px-8 lg:px-10">
-        <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-indigo-950 dark:from-indigo-900 to-violet-900 dark:to-accent px-5 py-5 text-white sm:px-7">
-          <div className="flex items-center gap-3">
-            <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-white/15"><Wallet className="size-6" aria-hidden="true" /></span>
-            <div>
-              <h1 className="text-3xl font-semibold tracking-tight">Học phí</h1>
-              <p className="text-sm text-indigo-100">{forecast ? "Ước tính nếu dạy đủ theo lịch" : "Theo dõi các buổi đã dạy"}</p>
-            </div>
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">Học phí</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{forecast ? "Ước tính nếu dạy đủ theo lịch" : "Theo dõi các buổi đã dạy"}</p>
           </div>
-          <nav aria-label="Chế độ học phí" className="flex flex-wrap gap-1.5 rounded-xl bg-white/10 p-1.5">
+          <nav aria-label="Chế độ học phí" className="flex gap-1 rounded-lg bg-muted p-1">
             <Link href={`/fees?${reportQuery}`} aria-current={!forecast ? "page" : undefined}
-              className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${!forecast ? "bg-card text-indigo-950 dark:text-indigo-100 hover:bg-indigo-100 dark:hover:bg-accent" : "hover:bg-white/15"}`}>
-              <Wallet className="size-4" aria-hidden="true" /> Thực tế
+              className={`rounded-md px-3 py-2 text-sm font-semibold ${!forecast ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}>
+              Thực tế
             </Link>
             <Link href={`/fees?${reportQuery}&view=forecast`} aria-current={forecast ? "page" : undefined}
-              className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${forecast ? "bg-card text-indigo-950 dark:text-indigo-100 hover:bg-indigo-100 dark:hover:bg-accent" : "hover:bg-white/15"}`}>
-              <Calculator className="size-4" aria-hidden="true" /> Dự tính
+              className={`rounded-md px-3 py-2 text-sm font-semibold ${forecast ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}>
+              Dự tính
             </Link>
           </nav>
         </header>
@@ -72,7 +69,7 @@ export default async function FeesPage({ searchParams }: {
               </Button>}
               {!isCurrent && <Button asChild variant="ghost"><Link href="/fees">Tháng này</Link></Button>}
             </form>
-            <details open={hasRange} className="rounded-xl border bg-card px-4 py-3">
+            <details open={hasRange} className="rounded-lg border border-border bg-card px-4 py-3">
               <summary className="cursor-pointer font-semibold text-primary hover:text-primary-hover hover:underline">
                 <span className="inline-flex items-center gap-2"><CalendarRange className="size-4" aria-hidden="true" /> Tính theo khoảng ngày</span>
               </summary>
@@ -87,22 +84,22 @@ export default async function FeesPage({ searchParams }: {
               </form>
               {hasRange && !range && <p role="alert" className="mt-2 text-sm text-destructive">Chọn đủ hai ngày và đặt ngày kết thúc từ ngày bắt đầu trở đi.</p>}
             </details>
-            {requested && !parseMonth(requested) && <p role="alert" className="text-rose-700 dark:text-rose-200">Tháng đã chọn không hợp lệ. Đang hiển thị tháng này.</p>}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-emerald-100 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/55 px-4 py-4">
-                <p className="flex items-center gap-2 font-medium text-emerald-900 dark:text-emerald-200"><Wallet className="size-5" aria-hidden="true" /> Học phí đã dạy</p>
-                <p className="mt-1 text-3xl font-bold text-emerald-950 dark:text-emerald-200 tabular-nums">{formatVnd(summary.total)}</p>
+            {requested && !parseMonth(requested) && <p role="alert" className="text-destructive">Tháng đã chọn không hợp lệ. Đang hiển thị tháng này.</p>}
+            <dl className="grid divide-y divide-border rounded-lg border border-border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+              <div className="px-5 py-4">
+                <dt className="text-sm text-muted-foreground">Học phí đã dạy</dt>
+                <dd className="mt-1 text-3xl font-semibold tabular-nums">{formatVnd(summary.total)}</dd>
               </div>
-              <div className="rounded-2xl border border-indigo-100 dark:border-indigo-900/60 bg-indigo-50 dark:bg-indigo-950/45 px-4 py-4">
-                <p className="flex items-center gap-2 font-medium text-indigo-900 dark:text-indigo-100"><ClipboardCheck className="size-5" aria-hidden="true" /> Buổi đã dạy</p>
-                <p className="mt-1 text-3xl font-bold text-indigo-950 dark:text-indigo-100 tabular-nums">{summary.sessions}</p>
+              <div className="px-5 py-4">
+                <dt className="text-sm text-muted-foreground">Buổi đã dạy</dt>
+                <dd className="mt-1 text-3xl font-semibold tabular-nums">{summary.sessions}</dd>
               </div>
-            </div>
-            <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-border bg-card shadow-sm">
+            </dl>
+            <section className="overflow-hidden rounded-lg border border-border bg-card">
               <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-5">
                 <h2 className="text-lg font-semibold">{range ? "Theo học viên" : `Theo học viên · ${formatMonthVi(month)}`}</h2>
-                <p className="flex items-center gap-2 text-sm text-slate-600 dark:text-muted-foreground">
-                  <CalendarDays className="size-4" aria-hidden="true" /> {formatDateVi(summary.from)} – {formatDateVi(summary.to)}
+                <p className="text-sm text-muted-foreground">
+                  {formatDateVi(summary.from)} – {formatDateVi(summary.to)}
                 </p>
               </header>
               <div className="overflow-x-auto px-4 py-3 sm:px-5">

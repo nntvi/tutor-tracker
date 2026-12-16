@@ -28,11 +28,11 @@ export default async function StudentPage({ params, searchParams }: {
 
   return (
     <main className="mx-auto flex max-w-[112rem] flex-col gap-3 px-4 py-5 sm:px-8 lg:px-10">
-      <Link href="/students" className="inline-flex w-fit items-center gap-2 text-sm font-medium text-indigo-700 dark:text-indigo-300 hover:underline">
+      <Link href="/students" className="inline-flex w-fit items-center gap-2 text-sm font-medium text-primary hover:underline">
         <ArrowLeft className="size-4" aria-hidden="true" /> Danh sách học viên
       </Link>
-      {query.saved === "1" && <p role="status" className="text-sm font-medium text-emerald-800 dark:text-emerald-200">Đã lưu.</p>}
-      <header className="rounded-xl border bg-card px-3 py-2.5 sm:px-4">
+      {query.saved === "1" && <p role="status" className="text-sm font-medium text-moss-800 dark:text-moss-200">Đã lưu.</p>}
+      <header className="rounded-lg border bg-card px-3 py-2.5 sm:px-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">
             <h1 className="text-2xl font-bold tracking-tight [overflow-wrap:anywhere]">{student.name}</h1>
@@ -56,29 +56,29 @@ export default async function StudentPage({ params, searchParams }: {
         </div>
       </header>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-border bg-card">
-        <h2 className="border-b px-4 py-3 text-lg font-semibold">Buổi học <span className="text-sm font-normal text-slate-600 dark:text-muted-foreground">({total})</span></h2>
+      <section className="overflow-hidden rounded-lg border border-border bg-card">
+        <h2 className="border-b px-4 py-3 text-lg font-semibold">Buổi học <span className="text-sm font-normal text-muted-foreground">({total})</span></h2>
         {sessions.length === 0 ? (
-          <p className="px-4 py-5 text-slate-600 dark:text-muted-foreground">Chưa có buổi học.</p>
+          <p className="px-4 py-5 text-muted-foreground">Chưa có buổi học.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[550px] border-collapse text-left text-sm">
-              <thead className="bg-indigo-50 dark:bg-indigo-950/45 text-xs text-indigo-950 dark:text-indigo-100">
+              <thead className="bg-muted text-xs text-foreground">
                 <tr>
                   {["Ngày", "Giờ", "Học phí", "Trạng thái", "Xác nhận"].map((label) => (
                     <th scope="col" className="px-4 py-3" key={label}>{label}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-border">
+              <tbody className="divide-y divide-border">
                 {sessions.map((session) => (
-                  <tr key={session.id} className="even:bg-slate-50 dark:even:bg-background">
+                  <tr key={session.id} className="even:bg-stone-50 dark:even:bg-background">
                     <th scope="row" className="whitespace-nowrap px-4 py-2 font-medium tabular-nums">{formatDateVi(session.date)}</th>
                     <td className="whitespace-nowrap px-4 py-2">{session.timeUnknown ? "Chưa ghi giờ" : `${session.startTime}–${session.endTime}`}</td>
                     <td className="whitespace-nowrap px-4 py-2 tabular-nums">{formatVnd(session.fee)}</td>
                     <td className="px-4 py-2">
                       <StatusBadge s={session} />
-                      {session.absenceReason && <p className="mt-1 text-xs text-slate-600 dark:text-muted-foreground">{session.absenceReason}</p>}
+                      {session.absenceReason && <p className="mt-1 text-xs text-muted-foreground">{session.absenceReason}</p>}
                     </td>
                     <td className="px-4 py-2"><SessionActions sessionId={session.id} status={session.status} ended={session.ended} endTime={session.endTime} /></td>
                   </tr>

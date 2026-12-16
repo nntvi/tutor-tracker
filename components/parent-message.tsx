@@ -31,7 +31,7 @@ export function ParentMessage({ name, message }: { name: string; message: string
         <MessageSquareText aria-hidden="true" /> Tin nhắn
       </Button>
       <dialog ref={dialog} aria-labelledby={title}
-        className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-auto rounded-2xl border bg-card p-5 text-left text-foreground shadow-2xl backdrop:bg-slate-950/50">
+        className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-auto rounded-lg border bg-card p-5 text-left text-foreground shadow-2xl backdrop:bg-stone-950/50">
         <header className="mb-3 flex items-center justify-between gap-2">
           <h3 id={title} className="text-lg font-semibold">Tin nhắn gửi phụ huynh</h3>
           <Button type="button" size="icon" variant="ghost" aria-label="Đóng tin nhắn" onClick={() => dialog.current?.close()}>
@@ -39,7 +39,7 @@ export function ParentMessage({ name, message }: { name: string; message: string
           </Button>
         </header>
         <textarea ref={content} readOnly value={message} rows={6} aria-label="Nội dung tin nhắn"
-          className="w-full resize-y rounded-xl border border-input bg-background p-3 text-sm" />
+          className="w-full resize-y rounded-lg border border-input bg-background p-3 text-sm" />
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button type="button" onClick={copy}>{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />} Sao chép</Button>
           <span role="status" className="text-sm text-muted-foreground">{copied ? "Đã sao chép." : manual ? "Đã chọn nội dung. Nhấn ⌘C hoặc Ctrl+C để sao chép." : ""}</span>

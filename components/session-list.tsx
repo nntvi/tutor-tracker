@@ -11,14 +11,14 @@ export function StatusBadge({ s }: { s: Session }) {
   if (s.status === "scheduled") {
     if (s.ended) {
       label = "Chờ xác nhận";
-      tone = "bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200";
+      tone = "bg-amber-100 dark:bg-amber-400/10 text-amber-900 dark:text-amber-200";
     } else {
       label = "Sắp/đang học";
     }
   } else if (s.status === "taught") {
-    tone = "bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200";
+    tone = "bg-moss-100 dark:bg-moss-400/10 text-moss-900 dark:text-moss-200";
   } else {
-    tone = "bg-rose-100 dark:bg-rose-950/80 text-rose-900 dark:text-rose-200";
+    tone = "bg-stone-200 dark:bg-stone-700 text-stone-800 dark:text-stone-100";
   }
   return <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium", tone)}>{label}</span>;
 }

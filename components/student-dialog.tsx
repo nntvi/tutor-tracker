@@ -55,7 +55,7 @@ export function StudentDialog({ student, compact = false, initialDate }: { stude
         onCancel={(event) => {
           if (dialog.current?.querySelector('form[aria-busy="true"]')) event.preventDefault();
         }}
-        className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-auto rounded-2xl border border-indigo-100 dark:border-indigo-900/60 bg-card p-0 text-left text-slate-950 dark:text-foreground shadow-2xl backdrop:bg-slate-950/45"
+        className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-auto rounded-lg border border-border bg-card p-0 text-left text-foreground shadow-2xl backdrop:bg-stone-950/45"
       >
         <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b bg-card px-4 py-3 sm:px-6">
           <h2 id={id} className="text-xl font-semibold">{student ? "Sửa học viên" : "Thêm học viên"}</h2>
