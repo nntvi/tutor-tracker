@@ -41,7 +41,7 @@ export function SessionActions({
   if (status !== "scheduled" && !editing) {
     return (
       <Button type="button" variant="outline" size={roomy ? "default" : "sm"}
-        className={roomy ? "min-h-11 rounded-xl" : undefined}
+        className={roomy ? "min-h-11 rounded-lg" : undefined}
         onClick={() => setEditing(true)}>
         <PencilLine aria-hidden="true" /> Sửa xác nhận
       </Button>
@@ -80,12 +80,12 @@ export function SessionActions({
   return (
     <div className={roomy ? "space-y-3" : "flex flex-col gap-2"}>
       <div className="flex flex-wrap gap-2">
-        <Button size={roomy ? "default" : "sm"} className={roomy ? "min-h-11 rounded-xl" : undefined} disabled={busy} onClick={() => submit({ status: "taught" })}>
+        <Button size={roomy ? "default" : "sm"} className={roomy ? "min-h-11 rounded-lg" : undefined} disabled={busy} onClick={() => submit({ status: "taught" })}>
           <Check aria-hidden="true" /> Đã dạy
         </Button>
         <Button
           size={roomy ? "default" : "sm"}
-          className={roomy ? "min-h-11 rounded-xl" : undefined}
+          className={roomy ? "min-h-11 rounded-lg" : undefined}
           variant="outline"
           disabled={busy}
           aria-expanded={absentOpen}
@@ -106,7 +106,7 @@ export function SessionActions({
       </div>
       {absentOpen && (
         <form
-          className={roomy ? "flex flex-wrap gap-2 rounded-xl border border-indigo-100 dark:border-indigo-900/60 bg-indigo-50/50 dark:bg-indigo-950/35 p-3" : "flex flex-wrap gap-2"}
+          className={roomy ? "flex flex-wrap gap-2 rounded-lg border border-border bg-clay-50/50 dark:bg-clay-400/10 p-3" : "flex flex-wrap gap-2"}
           onSubmit={(e) => {
             e.preventDefault();
             if (!reason.trim()) {
@@ -126,7 +126,7 @@ export function SessionActions({
             aria-invalid={!!error}
             autoFocus
           />
-          <Button size={roomy ? "default" : "sm"} className={roomy ? "min-h-11 rounded-xl" : undefined} type="submit" disabled={busy}>
+          <Button size={roomy ? "default" : "sm"} className={roomy ? "min-h-11 rounded-lg" : undefined} type="submit" disabled={busy}>
             Lưu nghỉ
           </Button>
         </form>

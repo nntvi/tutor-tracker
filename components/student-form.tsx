@@ -135,12 +135,12 @@ export function StudentForm({
             errors[`schedules.${i}.id`];
           return (
             <div key={r.key} className="flex flex-col gap-1">
-              <div className="grid items-end gap-2 rounded-xl border bg-background p-3 [grid-template-columns:minmax(0,1fr)_auto] sm:[grid-template-columns:8rem_minmax(0,1fr)_auto]">
+              <div className="grid items-end gap-2 rounded-lg border bg-background p-3 [grid-template-columns:minmax(0,1fr)_auto] sm:[grid-template-columns:8rem_minmax(0,1fr)_auto]">
                 <div className="col-start-1 row-start-1 grid min-w-0 gap-1">
                   <span className="text-xs font-medium text-muted-foreground">Thứ</span>
                   <NativeSelect
                     aria-label={`Thứ của lịch ${i + 1}`}
-                    className="h-11 rounded-xl bg-card"
+                    className="h-11 rounded-lg bg-card"
                     value={r.weekday}
                     onChange={(e) => updateRow(r.key, { weekday: e.target.value })}
                     aria-invalid={!!errors[`schedules.${i}.weekday`]}
@@ -182,7 +182,7 @@ export function StudentForm({
             </div>
           );
         })}
-        {rows.length === 0 && <p className="text-sm text-slate-600 dark:text-muted-foreground">Chưa có lịch hằng tuần.</p>}
+        {rows.length === 0 && <p className="text-sm text-muted-foreground">Chưa có lịch hằng tuần.</p>}
         <FieldError msg={errors.schedules} />
         <div>
           <Button

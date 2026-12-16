@@ -113,9 +113,9 @@ export function SessionReminder() {
     <div
       role="status"
       aria-live="polite"
-      className="border-b border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/55 text-amber-950 dark:text-amber-200"
+      className="border-b border-amber-300 dark:border-amber-400/25 bg-amber-50 dark:bg-amber-400/[0.07] text-amber-950 dark:text-amber-100"
     >
-      <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
+      <div className="mx-auto flex max-w-[112rem] flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm sm:px-8 lg:px-10">
         <p>
           {fresh.length > 0 ? (
             <>

@@ -1,13 +1,10 @@
-import { CalendarDays } from "lucide-react";
 import { connection } from "next/server";
 
-import { StudentDialog } from "@/components/student-dialog";
 import { TeachingCalendar, type CalendarLesson } from "@/components/teaching-calendar";
 import { monthOf, monthRange, parseMonth } from "@/lib/billing/schema";
 import { getSessionOverview, listSessionsBetween } from "@/lib/server/sessions";
 import { listArchivedCalendarReferences, listStudents } from "@/lib/server/students";
 import { addDays, isoWeekday } from "@/lib/sessions/schema";
-import { formatDateVi } from "@/lib/students/schema";
 
 export default async function Home({
   searchParams,
@@ -68,21 +65,8 @@ export default async function Home({
   }
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] bg-slate-50 dark:bg-background">
-      <div className="mx-auto flex max-w-[112rem] flex-col gap-6 px-4 py-6 sm:px-8 lg:px-10 lg:py-8">
-        <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-indigo-100 dark:from-accent to-violet-50 dark:to-card px-5 py-5 sm:px-7">
-          <div className="flex items-center gap-3">
-            <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
-              <CalendarDays className="size-6" aria-hidden="true" />
-            </span>
-            <div>
-              <h1 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-foreground sm:text-4xl">Lịch dạy</h1>
-              <p className="mt-1 text-sm text-slate-600 dark:text-muted-foreground">Hôm nay, {formatDateVi(today)}</p>
-            </div>
-          </div>
-          <StudentDialog />
-        </header>
-
+    <main className="min-h-[calc(100vh-4rem)] bg-background">
+      <div className="mx-auto flex max-w-[112rem] flex-col gap-6 px-4 py-5 sm:px-8 lg:px-10 lg:py-6">
         <TeachingCalendar month={month} today={today} lessons={lessons} />
       </div>
     </main>

@@ -42,7 +42,7 @@ function StopForm({ dialog, id, name, startDate, today }: {
     <dialog ref={dialog} aria-labelledby={title}
       onClose={() => setDate(firstDate)}
       onCancel={(event) => { if (pending) event.preventDefault(); }}
-      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-auto rounded-2xl border bg-card p-5 text-foreground shadow-2xl backdrop:bg-slate-950/50">
+      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-auto rounded-lg border bg-card p-5 text-foreground shadow-2xl backdrop:bg-stone-950/50">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 id={title} className="text-xl font-semibold">Ngừng học · {name}</h2>
         <Button type="button" variant="ghost" size="icon" aria-label="Đóng" disabled={pending} onClick={() => dialog.current?.close()}><X aria-hidden="true" /></Button>

@@ -17,7 +17,7 @@ type Draft = { id: number; name: string; fee: string; startDate: string; slots: 
 
 const emptySlot = (): Slot => ({ id: crypto.randomUUID(), weekday: "", startTime: "", endTime: "" });
 const fieldClass = "h-11 min-w-0 bg-card";
-const labelClass = "grid min-w-0 gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-300";
+const labelClass = "grid min-w-0 gap-1.5 text-sm font-medium text-stone-700 dark:text-stone-300";
 
 export function FeeForecast({ students, initialMonth, today }: {
   students: Student[];
@@ -95,14 +95,14 @@ export function FeeForecast({ students, initialMonth, today }: {
   return (
     <section aria-label="Dự tính học phí" className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
       <div className="min-w-0 space-y-4">
-        <header className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-indigo-100 dark:border-indigo-900/60 bg-card p-4 shadow-sm sm:p-5">
+        <header className="flex flex-wrap items-end justify-between gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
           <label className={labelClass}>
-            <span className="flex items-center gap-2"><CalendarDays className="size-4 text-indigo-700 dark:text-indigo-300" aria-hidden="true" /> Tháng dự tính</span>
+            <span className="flex items-center gap-2"><CalendarDays className="size-4 text-primary" aria-hidden="true" /> Tháng dự tính</span>
             <Input className={fieldClass} type="month" min={today.slice(0, 7)} max="2100-12" value={month}
               onChange={(event) => setMonth(event.target.value)} />
           </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300">
-            <input type="checkbox" className="size-4 accent-indigo-700" checked={includeSaved}
+          <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-stone-700 dark:text-stone-300">
+            <input type="checkbox" className="size-4 accent-primary" checked={includeSaved}
               onChange={(event) => setIncludeSaved(event.target.checked)} />
             Tính cả lịch đã lưu
           </label>
@@ -112,13 +112,13 @@ export function FeeForecast({ students, initialMonth, today }: {
           const validation = validations[index];
           const errors = validation.ok ? {} : validation.errors;
           return (
-            <fieldset key={draft.id} className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 dark:border-border bg-card shadow-sm">
+            <fieldset key={draft.id} className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
               <legend className="sr-only">Học viên thử {index + 1}</legend>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 dark:border-indigo-900/60 bg-indigo-50 dark:bg-indigo-950/45 px-4 py-3 sm:px-5">
-                <h3 className="flex min-w-0 items-center gap-2 font-semibold text-indigo-950 dark:text-indigo-100 [overflow-wrap:anywhere]">
-                  <UserRound className="size-5 shrink-0 text-indigo-700 dark:text-indigo-300" aria-hidden="true" /> {draft.name.trim() || "Học viên thử"}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted px-4 py-3 sm:px-5">
+                <h3 className="flex min-w-0 items-center gap-2 font-semibold text-foreground [overflow-wrap:anywhere]">
+                  <UserRound className="size-5 shrink-0 text-primary" aria-hidden="true" /> {draft.name.trim() || "Học viên thử"}
                 </h3>
-                <Button type="button" variant="ghost" size="sm" className="min-h-10 text-rose-700 dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-950/80 hover:text-rose-800 dark:hover:text-rose-200"
+                <Button type="button" variant="ghost" size="sm" className="min-h-10 text-destructive hover:bg-destructive/10 hover:text-destructive"
                   aria-label={`Xóa học viên thử ${index + 1}`} onClick={() => setDrafts((current) => current.filter((item) => item.id !== draft.id))}>
                   <Trash2 aria-hidden="true" /> Xóa
                 </Button>
@@ -134,7 +134,7 @@ export function FeeForecast({ students, initialMonth, today }: {
                     <Input className={fieldClass} inputMode="numeric" placeholder="300.000 đ" value={draft.fee}
                       aria-invalid={!!draft.fee && !!errors.feePerSession}
                       onChange={(event) => updateDraft(draft.id, (item) => ({ ...item, fee: event.target.value }))} />
-                    {draft.fee && errors.feePerSession && <span className="text-xs text-rose-700 dark:text-rose-200">{errors.feePerSession}</span>}
+                    {draft.fee && errors.feePerSession && <span className="text-xs text-destructive">{errors.feePerSession}</span>}
                   </label>
                   <label className={labelClass}>Ngày áp dụng
                     <Input className={fieldClass} type="date" value={draft.startDate}
@@ -143,15 +143,15 @@ export function FeeForecast({ students, initialMonth, today }: {
                 </div>
 
                 <div className="space-y-3">
-                  <h4 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-foreground">
-                    <Clock3 className="size-5 text-indigo-700 dark:text-indigo-300" aria-hidden="true" /> Khung giờ hằng tuần
+                  <h4 className="flex items-center gap-2 font-semibold text-foreground">
+                    <Clock3 className="size-5 text-primary" aria-hidden="true" /> Khung giờ hằng tuần
                   </h4>
                   {draft.slots.map((slot, slotIndex) => {
                     const number = slotIndex + 1;
                     const prefix = `schedules.${slotIndex}`;
                     const hourError = slot.startTime && slot.endTime && (errors[`${prefix}.startTime`] || errors[`${prefix}.endTime`]);
                     return (
-                      <div key={slot.id} className="rounded-xl border border-slate-200 dark:border-border bg-slate-50 dark:bg-background p-3">
+                      <div key={slot.id} className="rounded-lg border border-border bg-background p-3">
                         <div className="grid items-end gap-2.5 sm:grid-cols-[minmax(7rem,1.15fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
                           <label className={`${labelClass} grid-cols-[minmax(0,1fr)_auto] items-center sm:grid-cols-1`}>
                             <span>Thứ</span>
@@ -174,13 +174,13 @@ export function FeeForecast({ students, initialMonth, today }: {
                                 onChange={(value) => updateSlot(draft.id, slot.id, { endTime: value })} />
                             </div>
                           </div>
-                          <Button type="button" variant="ghost" size="icon" className="size-11 justify-self-end text-rose-700 dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-950/80 hover:text-rose-800 dark:hover:text-rose-200"
+                          <Button type="button" variant="ghost" size="icon" className="size-11 justify-self-end text-destructive hover:bg-destructive/10 hover:text-destructive"
                             aria-label={`Xóa khung giờ ${number}`} disabled={draft.slots.length === 1}
                             onClick={() => updateDraft(draft.id, (item) => ({ ...item, slots: item.slots.filter((entry) => entry.id !== slot.id) }))}>
                             <Trash2 aria-hidden="true" />
                           </Button>
                         </div>
-                        {hourError && <p className="mt-2 text-xs text-rose-700 dark:text-rose-200">{hourError}</p>}
+                        {hourError && <p className="mt-2 text-xs text-destructive">{hourError}</p>}
                       </div>
                     );
                   })}
@@ -198,11 +198,11 @@ export function FeeForecast({ students, initialMonth, today }: {
         <Button type="button" className="min-h-11" onClick={addDraft}><Plus aria-hidden="true" /> Thêm lịch thử</Button>
       </div>
 
-      <aside className="order-first min-w-0 overflow-hidden rounded-2xl border border-indigo-100 dark:border-indigo-900/60 bg-card shadow-sm lg:sticky lg:top-4 lg:order-last">
-        <div aria-live="polite" className="space-y-2 bg-gradient-to-br from-indigo-950 dark:from-indigo-900 to-violet-900 dark:to-accent p-5 text-white">
-          <h2 className="flex items-center gap-2 font-medium text-indigo-100"><Wallet className="size-5" aria-hidden="true" /> Dự tính học phí</h2>
-          <p className="text-3xl font-bold tabular-nums [overflow-wrap:anywhere]">{formatVnd(total)}</p>
-          <p className="text-sm text-indigo-100">
+      <aside className="order-first min-w-0 overflow-hidden rounded-lg border border-border bg-card lg:sticky lg:top-4 lg:order-last">
+        <div aria-live="polite" className="space-y-2 border-b border-border bg-muted p-5">
+          <h2 className="font-sans text-sm font-medium text-muted-foreground">Dự tính học phí</h2>
+          <p className="text-3xl font-semibold tabular-nums [overflow-wrap:anywhere]">{formatVnd(total)}</p>
+          <p className="text-sm text-muted-foreground">
             {sessions} buổi {from && to && from <= to && <>· {formatDateVi(from)} – {formatDateVi(to)}</>}
           </p>
         </div>
@@ -211,10 +211,10 @@ export function FeeForecast({ students, initialMonth, today }: {
             <FeeSummaryTable summary={{ from: from ?? "", to: to ?? "", rows, sessions, total }}
               sessionLabel="Số buổi" showTotal={false} empty="Chưa có buổi nào trong khoảng dự tính." />
           </div>
-          {incomplete > 0 && <p className="rounded-lg bg-amber-50 dark:bg-amber-950/55 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+          {incomplete > 0 && <p className="rounded-lg bg-amber-50 dark:bg-amber-400/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
             {incomplete} lịch thử chưa được tính. Điền đủ thông tin và giờ của từng thứ để cập nhật tổng.
           </p>}
-          <p className="text-xs text-slate-600 dark:text-muted-foreground">Lịch thử dùng để xem trước và không được lưu vào lịch dạy.</p>
+          <p className="text-xs text-muted-foreground">Lịch thử dùng để xem trước và không được lưu vào lịch dạy.</p>
         </div>
       </aside>
     </section>

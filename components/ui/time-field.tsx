@@ -73,7 +73,7 @@ export function TimeField({ value, onChange, label, invalid, className }: {
 
   return (
     <div ref={field} className={cn(
-      "flex h-11 min-w-0 items-center rounded-xl border border-input bg-card shadow-xs transition-colors hover:border-primary/60 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25",
+      "flex h-11 min-w-0 items-center rounded-lg border border-input bg-card shadow-xs transition-colors hover:border-primary/60 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25",
       invalid && "border-destructive",
       className,
     )}>
@@ -99,7 +99,7 @@ export function TimeField({ value, onChange, label, invalid, className }: {
       </Button>
       <div id={id} ref={panel} popover="auto" role="dialog" aria-label={`Chọn ${label.toLocaleLowerCase("vi")}`}
         onToggle={(event) => setOpen(event.currentTarget.matches(":popover-open"))}
-        className="fixed m-0 overflow-auto rounded-2xl border border-button-border bg-popover p-3 text-popover-foreground shadow-xl">
+        className="fixed m-0 overflow-auto rounded-lg border border-button-border bg-popover p-3 text-popover-foreground shadow-xl">
         <div className="mb-2 flex items-center justify-between gap-2">
           <span className="text-sm font-semibold">Chọn giờ</span>
           <span className="rounded-lg bg-button-soft px-2.5 py-1 text-sm font-bold tabular-nums text-primary">{hour}:{minute}</span>
@@ -111,7 +111,7 @@ export function TimeField({ value, onChange, label, invalid, className }: {
           ].map((group) => (
             <div key={group.label} className="min-w-0">
               <p className="mb-1 px-1 text-xs font-medium text-muted-foreground">{group.label}</p>
-              <div data-time-options className="relative grid max-h-36 grid-cols-2 gap-1 overflow-y-auto rounded-xl border bg-background p-1">
+              <div data-time-options className="relative grid max-h-36 grid-cols-2 gap-1 overflow-y-auto rounded-lg border bg-background p-1">
                 {group.options.map((option) => (
                   <button type="button" key={option} aria-label={`${option} ${group.label.toLocaleLowerCase("vi")}`}
                     aria-pressed={group.selected === option} onClick={() => group.select(option)}
@@ -123,7 +123,7 @@ export function TimeField({ value, onChange, label, invalid, className }: {
             </div>
           ))}
         </div>
-        <Button type="button" className="mt-3 w-full rounded-xl" onClick={() => {
+        <Button type="button" className="mt-3 w-full rounded-lg" onClick={() => {
           onChange(`${hour}:${minute}`);
           panel.current?.hidePopover();
           trigger.current?.focus();
